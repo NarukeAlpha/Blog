@@ -8,6 +8,7 @@ release/
 /conversion.md
 .env.local
 .convex/
+.wrangler/
 apps/studio/cache/**
 !apps/studio/cache/thumbnails/
 !apps/studio/cache/thumbnails/bookmarks/

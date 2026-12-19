@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520">
+  <defs>
+    <radialGradient id="surface" cx=".76" cy=".82" r=".84">
+      <stop stop-color="#080a1c"/>
+      <stop offset=".52" stop-color="#181646"/>
+      <stop offset=".74" stop-color="#584ab8"/>
+      <stop offset=".9" stop-color="#b2afff"/>
+      <stop offset="1" stop-color="#e6fafc"/>
+    </radialGradient>
+    <linearGradient id="dust">
+      <stop stop-color="#c4afff"/>
+      <stop offset=".35" stop-color="#907bff"/>
+      <stop offset=".75" stop-color="#9ceaff"/>
+      <stop offset="1" stop-color="#63adf4"/>
+    </linearGradient>
+    <pattern id="lines" width="8" height="5" patternUnits="userSpaceOnUse">
+      <path stroke="#282559" stroke-opacity=".35" d="M0 1H8"/>
+    </pattern>
+    <g id="rings" fill="none" stroke="url(#dust)">
+      <ellipse rx="354" ry="87" stroke-dasharray="2 6"/>
+      <ellipse rx="323" ry="78"/>
+      <ellipse rx="304" ry="73" stroke-width="8" opacity=".28"/>
+      <ellipse rx="294" ry="71" stroke-width="2"/>
+      <ellipse rx="288" ry="69"/>
+      <ellipse rx="272" ry="64" stroke-width="15" opacity=".55"/>
+      <ellipse rx="261" ry="58"/>
+      <ellipse rx="230" ry="52" opacity=".6"/>
+    </g>
+    <clipPath id="near"><rect x="-356" width="712" height="90"/></clipPath>
+    <path id="spark" fill="#e2efff" d="M0-19Q1-1 13 0Q1 1 0 19Q-1 1-13 0Q-1-1 0-19"/>
+  </defs>
+  <g transform="translate(360 260) rotate(-24)">
+    <use href="#rings"/>
+    <circle r="155" fill="url(#surface)" stroke="url(#dust)" stroke-width="1.5"/>
+    <circle r="155" fill="url(#lines)"/>
+    <use href="#rings" clip-path="url(#near)"/>
+    <circle cx="-300" cy="-29" r="11" fill="url(#surface)"/>
+    <circle cx="252" cy="49" r="7" fill="#acefff"/>
+  </g>
+  <circle cx="592" cy="345" r="25" fill="url(#surface)"/>
+  <use href="#spark" x="135" y="150"/>
+  <use href="#spark" transform="translate(529 60) scale(.6)"/>
+  <use href="#spark" transform="translate(452 458) scale(.85)"/>
+</svg>

@@ -1,0 +1,10 @@
+{
+  "name": "alphadevahjin-home",
+  "compatibility_date": "2026-05-15",
+  "workers_dev": false,
+  "assets": { "directory": "./dist/home" },
+  "routes": [
+    { "pattern": "alphadevahjin.com/*", "zone_name": "alphadevahjin.com" },
+    { "pattern": "www.alphadevahjin.com/*", "zone_name": "alphadevahjin.com" }
+  ]
+}

@@ -10,6 +10,8 @@ for (const requiredFile of [DEPLOYMENT_PLAN_FILE]) {
 
 for (const buildOutput of [
   path.join(ROOT_DIR, "dist", "site", "index.html"),
+  path.join(ROOT_DIR, "dist", "home", "index.html"),
+  path.join(ROOT_DIR, "dist", "home", "_redirects"),
   path.join(ROOT_DIR, "dist", "studio", "renderer", "index.html"),
   path.join(ROOT_DIR, "dist", "studio", "electron", "main.js"),
   path.join(ROOT_DIR, "dist", "studio", "electron", "preload.cjs")
@@ -17,4 +19,4 @@ for (const buildOutput of [
   await access(buildOutput);
 }
 
-console.log("Site bundle, studio bundle, and deployment notes are present.");
+console.log("Site bundle, home bundle, studio bundle, and deployment notes are present.");

@@ -14,7 +14,7 @@ type ContentTab = "journal" | "research" | "bookmarks";
 function parseHash() {
   const normalizedHash = window.location.hash.replace(/^#/, "");
 
-  if (normalizedHash.startsWith("research/")) {
+  if (normalizedHash === "research" || normalizedHash.startsWith("research/")) {
     return { tab: "research" as const, slug: normalizedHash.slice("research/".length) || null };
   }
 
@@ -29,8 +29,11 @@ function parseHash() {
   return { tab: "journal" as const, slug: null };
 }
 
-function useActiveSlug(slugs: string[], hashPrefix: "post" | "research") {
-  const [activeSlug, setActiveSlug] = useState<string | null>(null);
+function useActiveSlug(entries: { slug: string }[], hashPrefix: "post" | "research") {
+  const [requestedSlug, setActiveSlug] = useState(() => {
+    const { tab, slug } = parseHash();
+    return tab === (hashPrefix === "post" ? "journal" : "research") ? slug : null;
+  });
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -50,17 +53,7 @@ function useActiveSlug(slugs: string[], hashPrefix: "post" | "research") {
     };
   }, [hashPrefix]);
 
-  useEffect(() => {
-    if (!slugs.length) {
-      setActiveSlug(null);
-      return;
-    }
-
-    if (!activeSlug || !slugs.includes(activeSlug)) {
-      setActiveSlug(slugs[0]);
-    }
-  }, [activeSlug, slugs]);
-
+  const activeSlug = entries.find((entry) => entry.slug === requestedSlug)?.slug ?? entries[0]?.slug ?? null;
   return [activeSlug, setActiveSlug] as const;
 }
 
@@ -68,8 +61,8 @@ export function PublicSite() {
   const posts: PostRecord[] = useQuery(api.public.listPosts, {}) ?? [];
   const aiResearchEntries: AiResearchSummaryRecord[] = useQuery(api.public.listAiResearch, {}) ?? [];
   const bookmarks: PublicBookmarkRecord[] = useQuery(api.public.listBookmarks, {}) ?? [];
-  const [activePostSlug, setActivePostSlug] = useActiveSlug(posts.map((post) => post.slug), "post");
-  const [activeAiResearchSlug, setActiveAiResearchSlug] = useActiveSlug(aiResearchEntries.map((entry) => entry.slug), "research");
+  const [activePostSlug, setActivePostSlug] = useActiveSlug(posts, "post");
+  const [activeAiResearchSlug, setActiveAiResearchSlug] = useActiveSlug(aiResearchEntries, "research");
   const activePost = useMemo(() => posts.find((post) => post.slug === activePostSlug) ?? posts[0] ?? null, [activePostSlug, posts]);
   const activeAiResearchSummary = useMemo(
       () => aiResearchEntries.find((entry) => entry.slug === activeAiResearchSlug) ?? aiResearchEntries[0] ?? null,
@@ -259,7 +252,10 @@ export function PublicSite() {
               </button>
               <button
                   type="button"
-                  onClick={() => setActiveTab("bookmarks")}
+                  onClick={() => {
+                    setActiveTab("bookmarks");
+                    setMobileOpen(false);
+                  }}
                   className={`pub-sidebar-tab ${activeTab === "bookmarks" ? "pub-sidebar-tab--active" : ""}`}
               >
                 <Bookmark size={16} className="pub-sidebar-tab-icon" />

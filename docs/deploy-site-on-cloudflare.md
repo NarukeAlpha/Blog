@@ -1,5 +1,20 @@
 # Deploying The Site On Cloudflare
 
+## Personal homepage
+
+The homepage has its own static asset deployment. Keep the blog project and
+its build settings separate. The two exact host routes in `wrangler.home.jsonc`
+require proxied DNS for the apex and `www`. They serve the homepage at the
+edge without contacting the old URL forwarding origin.
+
+1. Check for conflicting routes on the two hosts in Cloudflare.
+2. Run `npm run build:home`.
+3. Check the bundle with `npx wrangler deploy --dry-run -c wrangler.home.jsonc`.
+4. Deploy with `npx wrangler deploy -c wrangler.home.jsonc`.
+5. Verify both HTTPS roots, the `/blog` and `/blog/*` redirects, and the
+   separate blog hostname. For later releases, use Cloudflare version history
+   to roll back the homepage independently.
+
 ## Environment model
 
 - Local site and studio runs use the hosted `dev` Convex deployment by default.

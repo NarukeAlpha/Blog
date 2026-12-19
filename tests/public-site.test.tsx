@@ -131,6 +131,15 @@ test("public site selects the first post and keeps the hash in sync", async () =
   expect(screen.getByRole("heading", { name: "Older Post" })).toBeInTheDocument();
 });
 
+test("direct links keep the requested post while Convex loads", () => {
+  window.history.replaceState(null, "", "#post/older-post");
+  const view = render(<PublicSite />);
+  mockQueries();
+  view.rerender(<PublicSite />);
+  expect(screen.getByRole("heading", { name: "Older Post" })).toBeInTheDocument();
+  expect(window.location.hash).toBe("#post/older-post");
+});
+
 test("public site replaces invalid hashes with the latest valid post", async () => {
   window.history.replaceState(null, "", "#post/missing-post");
   mockQueries();

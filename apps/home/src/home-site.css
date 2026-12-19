@@ -1,146 +1,179 @@
-@keyframes twinkle {
-    0%, 100% {
-        opacity: 0.16;
-        transform: scale(0.85);
-    }
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap");
 
-    50% {
-        opacity: 0.55;
-        transform: scale(1.2);
-    }
+html {
+  color-scheme: dark;
+  background: #090c1a;
 }
 
-@keyframes home-shooting-star {
-    0% {
-        opacity: 0;
-        transform: translate3d(0, 0, 0) rotate(var(--home-shooting-star-angle)) scaleX(0.45);
-    }
-
-    4% {
-        opacity: 0.78;
-    }
-
-    19% {
-        opacity: 0.72;
-    }
-
-    27% {
-        opacity: 0;
-        transform: translate3d(var(--home-shooting-star-travel-x), var(--home-shooting-star-travel-y), 0) rotate(var(--home-shooting-star-angle)) scaleX(1);
-    }
-
-    100% {
-        opacity: 0;
-        transform: translate3d(var(--home-shooting-star-travel-x), var(--home-shooting-star-travel-y), 0) rotate(var(--home-shooting-star-angle)) scaleX(1);
-    }
+body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  max-width: 98rem;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(1.5rem, 5vh, 4rem) 7vw clamp(2rem, 7vh, 6rem);
+  font: 500 1rem "Space Grotesk", system-ui, sans-serif;
+  color: #f7f7ff;
 }
 
-.home-shooting-star-layer {
-    pointer-events: none;
-    position: fixed;
-    inset: 0;
-    z-index: 2;
-    overflow: hidden;
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    url("./stars.svg") center / 480px 360px,
+    radial-gradient(ellipse at 74% 44%, #3b377b60, transparent 45%),
+    radial-gradient(ellipse at 8% 85%, #30236350, transparent 48%),
+    radial-gradient(ellipse at top right, #0a55653d, transparent 40%);
 }
 
-.home-shooting-star {
-    --home-shooting-star-angle: 28deg;
-    --home-shooting-star-travel-x: 72vmax;
-    --home-shooting-star-travel-y: 38.3vmax;
-    position: absolute;
-    height: 2px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(220, 245, 255, 0.98));
-    box-shadow: 0 0 10px rgba(0, 210, 230, 0.42);
-    opacity: 0;
-    transform-origin: right center;
-    animation-name: home-shooting-star;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
+header, .brand, a, .portrait {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
-.home-shooting-star::before {
-    content: "";
-    position: absolute;
-    left: -34px;
-    right: 12px;
-    top: 50%;
-    height: 9px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, rgba(120, 130, 180, 0), rgba(130, 150, 200, 0.12), rgba(0, 210, 230, 0.16), rgba(255, 255, 255, 0));
-    filter: blur(5px);
-    transform: translateY(-50%);
+.brand {
+  letter-spacing: -0.03em;
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
-.home-shooting-star::after {
-    content: "";
-    position: absolute;
-    right: 0;
-    top: 50%;
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.92);
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.76);
-    transform: translateY(-50%);
+a {
+  min-height: 44px;
+  text-decoration: none;
+  color: #deddf4;
 }
 
-.home-stage {
-    position: relative;
-    z-index: 10;
-    min-height: 100vh;
-    width: 100%;
+a::after {
+  content: "";
+  width: 0.75em;
+  height: 0.75em;
+  background: currentColor;
+  clip-path: polygon(12% 0, 100% 0, 100% 88%, 88% 88%, 88% 21%, 9% 100%, 0 91%, 79% 12%, 12% 12%);
+  color: #9eb2dc;
 }
 
-.home-header {
-    position: fixed;
-    top: 2rem;
-    right: 2.5rem;
-    z-index: 20;
-    max-width: min(620px, calc(100vw - 3rem));
-    text-align: right;
+a:hover, a:focus-visible {
+  color: #97f4ff;
+  border-color: currentColor;
 }
 
-.home-title {
-    margin: 0;
-    font-family: "Space Grotesk", sans-serif;
-    font-size: 3.15rem;
-    font-weight: 700;
-    letter-spacing: 0;
-    line-height: 0.95;
-    background: linear-gradient(135deg, #fff 0%, #c4b5fd 50%, #00d2e6 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.portrait {
+  flex: 1;
+  position: relative;
+  padding-block: 2rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(4rem, 10vw, 10rem);
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+}
+
+h1 span {
+  display: block;
+  padding-right: 0.08em;
+}
+
+@media (forced-colors: none) {
+  h1 span {
+    color: transparent;
+    background: linear-gradient(105deg, #ddd0ff 4%, #b3a2ff 40%, #68e8f9);
     background-clip: text;
+  }
 }
 
-.home-subtitle {
-    margin: 0.7rem 0 0;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.95rem;
-    letter-spacing: 0;
-    color: rgba(200, 210, 230, 0.58);
+.portrait img {
+  width: 56%;
+  min-width: 0;
+  max-height: 62svh;
+  object-fit: contain;
+  height: auto;
 }
 
-@media (max-width: 768px) {
-    .home-header {
-        top: 1.25rem;
-        right: 1.25rem;
-        max-width: calc(100vw - 2.5rem);
-    }
-
-    .home-title {
-        font-size: 2.25rem;
-        line-height: 1;
-    }
-
-    .home-subtitle {
-        font-size: 0.85rem;
-    }
+nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4vw;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .home-shooting-star {
-        display: none;
-    }
+nav a {
+  border-top: 1px solid #a0abce66;
+  padding-top: 1rem;
+  font-size: clamp(1.25rem, 2vw, 2rem);
+  letter-spacing: -0.04em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .portrait::before, .portrait::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 6rem;
+    height: 1px;
+    background: linear-gradient(to right, transparent, #aeedff);
+    animation: meteor 15s linear infinite;
+    opacity: 0;
+    top: -6%;
+    left: 35%;
+  }
+
+  .portrait::after {
+    animation-delay: -8s;
+    left: -12%;
+    top: 48%;
+  }
+
+  @keyframes meteor {
+    0% { transform: rotate(28deg); }
+    3% { opacity: 0.8; }
+    14%, 100% { opacity: 0; transform: rotate(28deg) translateX(45vw); }
+  }
+
+  a::after { transition: transform 160ms ease-out; }
+  a:hover::after, a:focus-visible::after { transform: translate(2px, -2px); }
+}
+
+@media (max-width: 42rem) {
+  .portrait {
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 1rem;
+    padding-block: 1rem;
+  }
+
+  .portrait img {
+    width: min(100%, clamp(28svh, 90svh - 22rem, 42svh));
+  }
+
+  h1 {
+    font-size: min(16vw, 5rem);
+    text-align: center;
+  }
+
+  nav {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  nav a {
+    padding-block: 0.5rem;
+  }
 }
