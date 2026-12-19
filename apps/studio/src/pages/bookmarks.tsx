@@ -5,6 +5,7 @@ import { Plus, Trash2, X } from "lucide-react";
 
 import { Button } from "@studio/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@studio/components/ui/card";
+import { EditorDialog } from "@studio/components/ui/editor-dialog";
 import { Input } from "@studio/components/ui/input";
 import { Textarea } from "@studio/components/ui/textarea";
 import { cn, formatDateTimeLocal, parseDateTimeLocal } from "@studio/lib/utils";
@@ -61,21 +62,6 @@ export function BookmarksPage() {
 
     resetModalState();
   }, [isDeleting, isPublishing, isUpdating, resetModalState]);
-
-  useEffect(() => {
-    if (!modalMode) {
-      return;
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        closeModal();
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [closeModal, modalMode]);
 
   const loadBookmarks = useCallback(async () => {
     if (!canManage) {
@@ -319,257 +305,248 @@ export function BookmarksPage() {
       </div>
 
       {modalMode ? (
-        <div className="fixed inset-0 z-40 bg-background/70 p-4 backdrop-blur-sm">
-          <div className="mx-auto flex h-full w-full max-w-4xl items-start justify-center">
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="bookmark-modal-title"
-              className="titlebar-no-drag glass-heavy flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-border bg-card/90"
-            >
-              <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
-                <div className="min-w-0">
-                  <h3 id="bookmark-modal-title" className="text-xl font-semibold text-foreground">
-                    {modalMode === "new" ? "New Bookmark" : "Edit Bookmark"}
-                  </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {modalMode === "new"
-                      ? "Save a new link into your bookmark collection."
-                      : "Update the link, public details, or private note."}
-                  </p>
+        <EditorDialog labelledBy="bookmark-modal-title" onDismiss={closeModal}>
+          <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
+            <div className="min-w-0">
+              <h3 id="bookmark-modal-title" className="text-xl font-semibold text-foreground">
+                {modalMode === "new" ? "New Bookmark" : "Edit Bookmark"}
+              </h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {modalMode === "new"
+                  ? "Save a new link into your bookmark collection."
+                  : "Update the link, public details, or private note."}
+              </p>
+            </div>
+            <Button type="button" variant="ghost" size="icon" onClick={closeModal} disabled={isPublishing || isUpdating || isDeleting} aria-label="Close">
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="overflow-y-auto px-6 py-5">
+            {modalMode === "new" ? (
+              <form onSubmit={(event) => void handlePublish(event)} className="space-y-4">
+                <div className="space-y-2">
+                  <label htmlFor="new-bookmark-url" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">URL</label>
+                  <Input
+                    id="new-bookmark-url"
+                    type="url"
+                    placeholder="https://example.com/article"
+                    value={url}
+                    onChange={(event) => setUrl(event.target.value)}
+                    required
+                    disabled={isPublishing}
+                  />
                 </div>
-                <Button type="button" variant="ghost" size="icon" onClick={closeModal} disabled={isPublishing || isUpdating || isDeleting} aria-label="Close">
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
 
-              <div className="overflow-y-auto px-6 py-5">
-                {modalMode === "new" ? (
-                  <form onSubmit={(event) => void handlePublish(event)} className="space-y-4">
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={manual} disabled={isPublishing} onChange={(event) => setManual(event.target.checked)} />
+                  Enter details manually without OpenCode
+                </label>
+                <fieldset hidden={!manual} disabled={!manual || isPublishing} className="space-y-3">
+                  <Input aria-label="Title" name="title" placeholder="Title (defaults to domain)" />
+                  <Textarea aria-label="Description" name="description" placeholder="Public description (optional)" />
+                </fieldset>
+                <div className="space-y-2">
+                  <label htmlFor="new-bookmark-note" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Note</label>
+                  <Textarea
+                    id="new-bookmark-note"
+                    placeholder="Why this link matters (optional)"
+                    rows={8}
+                    className="min-h-[200px]"
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    disabled={isPublishing}
+                  />
+                </div>
+
+                {isPublishing && !manual ? (
+                  <p role="status" className="text-sm text-muted-foreground">Looking up the link with OpenCode and saving it to Convex…</p>
+                ) : null}
+
+                <div className="flex justify-end gap-3">
+                  <Button type="button" variant="ghost" onClick={closeModal} disabled={isPublishing}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={isPublishing || !canManage}>
+                    {isPublishing ? "Publishing..." : "Publish Bookmark"}
+                  </Button>
+                </div>
+              </form>
+            ) : draft ? (
+              <form onSubmit={(event) => void handleUpdate(event)} className="grid gap-6 lg:grid-cols-[1.1fr,0.9fr]">
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label htmlFor="bookmark-url" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">URL</label>
+                    <Input
+                      id="bookmark-url"
+                      type="url"
+                      value={draft.url}
+                      onChange={(event) => handleDraftChange("url", event.target.value)}
+                      disabled={isUpdating}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label htmlFor="bookmark-title" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Title</label>
+                    <Input
+                      id="bookmark-title"
+                      value={draft.title}
+                      onChange={(event) => handleDraftChange("title", event.target.value)}
+                      disabled={isUpdating}
+                      required
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label htmlFor="bookmark-description" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Description</label>
+                    <Textarea
+                      id="bookmark-description"
+                      rows={5}
+                      value={draft.description}
+                      onChange={(event) => handleDraftChange("description", event.target.value)}
+                      disabled={isUpdating}
+                      required
+                    />
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <label htmlFor="new-bookmark-url" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">URL</label>
+                      <label htmlFor="bookmark-source" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Source</label>
                       <Input
-                        id="new-bookmark-url"
-                        type="url"
-                        placeholder="https://example.com/article"
-                        value={url}
-                        onChange={(event) => setUrl(event.target.value)}
+                        id="bookmark-source"
+                        value={draft.source}
+                        onChange={(event) => handleDraftChange("source", event.target.value)}
+                        disabled={isUpdating}
                         required
-                        disabled={isPublishing}
                       />
                     </div>
 
-                    <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" checked={manual} disabled={isPublishing} onChange={(event) => setManual(event.target.checked)} />
-                      Enter details manually without OpenCode
-                    </label>
-                    <fieldset hidden={!manual} disabled={!manual || isPublishing} className="space-y-3">
-                      <Input aria-label="Title" name="title" placeholder="Title (defaults to domain)" />
-                      <Textarea aria-label="Description" name="description" placeholder="Public description (optional)" />
-                    </fieldset>
                     <div className="space-y-2">
-                      <label htmlFor="new-bookmark-note" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Note</label>
-                      <Textarea
-                        id="new-bookmark-note"
-                        placeholder="Why this link matters (optional)"
-                        rows={8}
-                        className="min-h-[200px]"
-                        value={note}
-                        onChange={(event) => setNote(event.target.value)}
-                        disabled={isPublishing}
+                      <label htmlFor="bookmark-added-at" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Saved At</label>
+                      <Input
+                        id="bookmark-added-at"
+                        type="datetime-local"
+                        value={draftAddedAtInput}
+                        onChange={(event) => setDraftAddedAtInput(event.target.value)}
+                        disabled={isUpdating}
+                        required
                       />
                     </div>
+                  </div>
 
-                    {isPublishing && !manual ? (
-                      <p role="status" className="text-sm text-muted-foreground">Looking up the link with OpenCode and saving it to Convex…</p>
-                    ) : null}
+                  <div className="space-y-2">
+                    <label htmlFor="bookmark-note" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Note</label>
+                    <Textarea
+                      id="bookmark-note"
+                      rows={7}
+                      value={draft.note}
+                      onChange={(event) => handleDraftChange("note", event.target.value)}
+                      disabled={isUpdating}
+                    />
+                  </div>
 
-                    <div className="flex justify-end gap-3">
-                      <Button type="button" variant="ghost" onClick={closeModal} disabled={isPublishing}>
+                  <div className="space-y-2">
+                    <label htmlFor="bookmark-thumbnail-source" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Thumbnail Source URL</label>
+                    <Input
+                      id="bookmark-thumbnail-source"
+                      type="url"
+                      value={draft.thumbnailSourceUrl}
+                      onChange={(event) => handleDraftChange("thumbnailSourceUrl", event.target.value)}
+                      disabled={isUpdating}
+                      placeholder="https://example.com/thumbnail.png"
+                    />
+                  </div>
+
+                  {editorError ? (
+                    <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
+                      {editorError}
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      {confirmDelete ? (
+                        <>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            onClick={() => void handleDelete()}
+                            disabled={isDeleting || isUpdating || !canManage}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            {isDeleting ? "Deleting..." : "Confirm Delete"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => setConfirmDelete(false)}
+                            disabled={isDeleting}
+                          >
+                            Keep
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          onClick={() => setConfirmDelete(true)}
+                          disabled={isDeleting || isUpdating || !canManage}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Delete Bookmark
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <Button type="button" variant="ghost" onClick={closeModal} disabled={isUpdating || isDeleting}>
                         Cancel
                       </Button>
-                      <Button type="submit" disabled={isPublishing || !canManage}>
-                        {isPublishing ? "Publishing..." : "Publish Bookmark"}
+                      <Button type="submit" disabled={isUpdating || isDeleting || !canManage}>
+                        {isUpdating ? "Saving..." : "Save Changes"}
                       </Button>
                     </div>
-                  </form>
-                ) : draft ? (
-                  <form onSubmit={(event) => void handleUpdate(event)} className="grid gap-6 lg:grid-cols-[1.1fr,0.9fr]">
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <label htmlFor="bookmark-url" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">URL</label>
-                        <Input
-                          id="bookmark-url"
-                          type="url"
-                          value={draft.url}
-                          onChange={(event) => handleDraftChange("url", event.target.value)}
-                          disabled={isUpdating}
-                          required
-                        />
-                      </div>
+                  </div>
+                </div>
 
-                      <div className="space-y-2">
-                        <label htmlFor="bookmark-title" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Title</label>
-                        <Input
-                          id="bookmark-title"
-                          value={draft.title}
-                          onChange={(event) => handleDraftChange("title", event.target.value)}
-                          disabled={isUpdating}
-                          required
-                        />
-                      </div>
+                <div className="space-y-4">
+                    <div className="space-y-2 rounded-2xl border border-border bg-card/72 p-4">
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Bookmark Id</p>
+                    <p className="break-all text-sm text-foreground">{draft.id}</p>
+                  </div>
 
-                      <div className="space-y-2">
-                        <label htmlFor="bookmark-description" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Description</label>
-                        <Textarea
-                          id="bookmark-description"
-                          rows={5}
-                          value={draft.description}
-                          onChange={(event) => handleDraftChange("description", event.target.value)}
-                          disabled={isUpdating}
-                          required
-                        />
-                      </div>
+                  <div className="space-y-2 rounded-2xl border border-border bg-card/72 p-4">
+                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Thumbnail Storage Id</p>
+                    <Input value={draft.thumbnailStorageId || "Not stored"} readOnly />
+                  </div>
 
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-2">
-                          <label htmlFor="bookmark-source" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Source</label>
-                          <Input
-                            id="bookmark-source"
-                            value={draft.source}
-                            onChange={(event) => handleDraftChange("source", event.target.value)}
-                            disabled={isUpdating}
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <label htmlFor="bookmark-added-at" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Saved At</label>
-                          <Input
-                            id="bookmark-added-at"
-                            type="datetime-local"
-                            value={draftAddedAtInput}
-                            onChange={(event) => setDraftAddedAtInput(event.target.value)}
-                            disabled={isUpdating}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-2">
-                        <label htmlFor="bookmark-note" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Note</label>
-                        <Textarea
-                          id="bookmark-note"
-                          rows={7}
-                          value={draft.note}
-                          onChange={(event) => handleDraftChange("note", event.target.value)}
-                          disabled={isUpdating}
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <label htmlFor="bookmark-thumbnail-source" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Thumbnail Source URL</label>
-                        <Input
-                          id="bookmark-thumbnail-source"
-                          type="url"
-                          value={draft.thumbnailSourceUrl}
-                          onChange={(event) => handleDraftChange("thumbnailSourceUrl", event.target.value)}
-                          disabled={isUpdating}
-                          placeholder="https://example.com/thumbnail.png"
-                        />
-                      </div>
-
-                      {editorError ? (
-                        <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
-                          {editorError}
-                        </div>
-                      ) : null}
-
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          {confirmDelete ? (
-                            <>
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                onClick={() => void handleDelete()}
-                                disabled={isDeleting || isUpdating || !canManage}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                                {isDeleting ? "Deleting..." : "Confirm Delete"}
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => setConfirmDelete(false)}
-                                disabled={isDeleting}
-                              >
-                                Keep
-                              </Button>
-                            </>
-                          ) : (
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              onClick={() => setConfirmDelete(true)}
-                              disabled={isDeleting || isUpdating || !canManage}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                              Delete Bookmark
-                            </Button>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                          <Button type="button" variant="ghost" onClick={closeModal} disabled={isUpdating || isDeleting}>
-                            Cancel
-                          </Button>
-                          <Button type="submit" disabled={isUpdating || isDeleting || !canManage}>
-                            {isUpdating ? "Saving..." : "Save Changes"}
-                          </Button>
-                        </div>
-                      </div>
+                  <div className="space-y-3 rounded-2xl border border-border bg-card/72 p-4">
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Thumbnail Preview</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Shows the saved preview URL that Studio will render.</p>
                     </div>
 
-                    <div className="space-y-4">
-                        <div className="space-y-2 rounded-2xl border border-border bg-card/72 p-4">
-                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Bookmark Id</p>
-                        <p className="break-all text-sm text-foreground">{draft.id}</p>
+                    {draft.thumbnailUrl ? (
+                      <div className="space-y-3">
+                        <img
+                          src={draft.thumbnailUrl}
+                          alt={draft.title}
+                          className="max-h-56 w-full rounded-2xl border border-border object-cover"
+                        />
+                        <Input value={draft.thumbnailUrl} readOnly />
                       </div>
-
-                      <div className="space-y-2 rounded-2xl border border-border bg-card/72 p-4">
-                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Thumbnail Storage Id</p>
-                        <Input value={draft.thumbnailStorageId || "Not stored"} readOnly />
+                    ) : (
+                      <div className="rounded-2xl border border-dashed border-border bg-muted/10 p-6 text-sm text-muted-foreground">
+                        No thumbnail preview is currently available.
                       </div>
-
-                      <div className="space-y-3 rounded-2xl border border-border bg-card/72 p-4">
-                        <div>
-                          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Thumbnail Preview</p>
-                          <p className="mt-1 text-xs text-muted-foreground">Shows the saved preview URL that Studio will render.</p>
-                        </div>
-
-                        {draft.thumbnailUrl ? (
-                          <div className="space-y-3">
-                            <img
-                              src={draft.thumbnailUrl}
-                              alt={draft.title}
-                              className="max-h-56 w-full rounded-2xl border border-border object-cover"
-                            />
-                            <Input value={draft.thumbnailUrl} readOnly />
-                          </div>
-                        ) : (
-                          <div className="rounded-2xl border border-dashed border-border bg-muted/10 p-6 text-sm text-muted-foreground">
-                            No thumbnail preview is currently available.
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </form>
-                ) : null}
-              </div>
-            </div>
+                    )}
+                  </div>
+                </div>
+              </form>
+            ) : null}
           </div>
-        </div>
+        </EditorDialog>
       ) : null}
     </>
   );

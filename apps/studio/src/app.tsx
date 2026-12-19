@@ -17,7 +17,7 @@ function KeyboardShortcuts() {
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (!e.metaKey && !e.ctrlKey) return;
+      if ((!e.metaKey && !e.ctrlKey) || document.querySelector("dialog[open]")) return;
       const routes: Record<string, string> = { "1": "/", "2": "/post", "3": "/bookmarks", "4": "/research", "5": "/settings" };
       const route = routes[e.key];
       if (route) {
