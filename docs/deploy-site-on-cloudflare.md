@@ -2,18 +2,17 @@
 
 ## Personal homepage
 
-The homepage has its own static asset deployment. Keep the blog project and
-its build settings separate. The two exact host routes in `wrangler.home.jsonc`
-require proxied DNS for the apex and `www`. They serve the homepage at the
-edge without contacting the old URL forwarding origin.
+The Git-connected Cloudflare Worker `blog` serves both sites. The exact
+host routes in `wrangler.jsonc` require proxied DNS. Keep the blog hostname
+attached. The Worker serves the homepage on the apex and `www` and redirects
+`/blog` and `/blog/*` there to the blog hostname.
 
-1. Check for conflicting routes on the two hosts in Cloudflare.
-2. Run `npm run build:home`.
-3. Check the bundle with `npx wrangler deploy --dry-run -c wrangler.home.jsonc`.
-4. Deploy with `npx wrangler deploy -c wrangler.home.jsonc`.
-5. Verify both HTTPS roots, the `/blog` and `/blog/*` redirects, and the
-   separate blog hostname. For later releases, use Cloudflare version history
-   to roll back the homepage independently.
+1. Run `npm run build:site` to build both sites in `dist/site`.
+2. Check with `npx wrangler deploy --dry-run` and
+   `npx wrangler dev --local --infer-origin-from-routes=false`.
+3. Test with each Host header, e.g. `curl -H "Host: alphadevahjin.com" http://localhost:8787/`.
+4. Push to `main` and verify the Workers Builds result, both HTTPS roots,
+   the redirects, and the blog. Use Worker version history for rollback.
 
 ## Environment model
 
@@ -72,13 +71,8 @@ Create the project from the repository in Cloudflare and use these settings:
 - Build command: `npm run build:site`
 - Build output directory: `dist/site`
 
-No custom Worker is required for the current site.
-
-Reason:
-
-- the site is already a static Vite app,
-- it reads Convex directly from the browser,
-- post navigation uses hash URLs, so no edge rewrite is required.
+The Worker selects the homepage by hostname. The blog reads Convex directly
+from the browser and uses hash URLs for post navigation.
 
 ## Domain steps
 

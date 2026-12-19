@@ -10,6 +10,7 @@ for (const requiredFile of [DEPLOYMENT_PLAN_FILE]) {
 
 for (const buildOutput of [
   path.join(ROOT_DIR, "dist", "site", "index.html"),
+  path.join(ROOT_DIR, "dist", "site", "home", "index.html"),
   path.join(ROOT_DIR, "dist", "home", "index.html"),
   path.join(ROOT_DIR, "dist", "home", "_redirects"),
   path.join(ROOT_DIR, "dist", "studio", "renderer", "index.html"),
