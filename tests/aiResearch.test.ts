@@ -1,15 +1,18 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
 const internalMutation = vi.fn((definition: unknown) => definition);
+const internalQuery = vi.fn((definition: unknown) => definition);
 
 vi.mock("../convex/_generated/server", () => ({
-  internalMutation
+  internalMutation,
+  internalQuery
 }));
 
 beforeEach(() => {
   vi.resetModules();
   vi.restoreAllMocks();
   internalMutation.mockClear();
+  internalQuery.mockClear();
 });
 
 function buildCtx(existingSlugs: string[], options: { getCreated?: boolean } = {}) {
@@ -140,4 +143,60 @@ test("AI research publish preserves the missing-created-entry error", async () =
       prompt: "prompt"
     })
   ).rejects.toThrow("The AI research entry could not be created.");
+});
+
+test("AI research updateById and deleteById manage existing entries", async () => {
+  const aiResearch = await import("../convex/aiResearch");
+  const updateById = aiResearch.updateById as unknown as {
+    handler: (
+      ctx: unknown,
+      args: { id: string; title: string; body: string; model: string; prompt: string; publishedAt: number }
+    ) => Promise<unknown>;
+  };
+  const deleteById = aiResearch.deleteById as unknown as {
+    handler: (ctx: unknown, args: { id: string }) => Promise<unknown>;
+  };
+
+  let stored: Record<string, unknown> | null = {
+    _id: "research-1",
+    slug: "local-stack",
+    title: "Local Stack",
+    body: "Initial notes",
+    model: "openai/gpt-5.4",
+    prompt: "Initial prompt",
+    publishedAt: 100
+  };
+  const patch = vi.fn(async (_id: string, next: Record<string, unknown>) => {
+    stored = { ...(stored || {}), ...next };
+  });
+  const del = vi.fn(async () => {
+    stored = null;
+  });
+  const get = vi.fn(async () => stored);
+  const ctx = { db: { get, patch, delete: del } };
+
+  await expect(
+    updateById.handler(ctx, {
+      id: "research-1",
+      title: "  Updated Stack  ",
+      body: "Updated\r\nfindings",
+      model: "  openai/gpt-5.5  ",
+      prompt: "Updated\r\nprompt",
+      publishedAt: 999
+    })
+  ).resolves.toEqual({
+    id: "research-1",
+    slug: "local-stack",
+    title: "Updated Stack",
+    body: "Updated\nfindings",
+    model: "openai/gpt-5.5",
+    prompt: "Updated\nprompt",
+    excerpt: "Updated findings",
+    publishedAt: 999,
+    readingTimeMinutes: 1
+  });
+
+  await expect(deleteById.handler(ctx, { id: "research-1" })).resolves.toEqual({ ok: true, id: "research-1" });
+  expect(del).toHaveBeenCalledWith("research-1");
+  await expect(deleteById.handler(ctx, { id: "research-1" })).rejects.toThrow("The AI research entry could not be found.");
 });

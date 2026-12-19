@@ -32,6 +32,13 @@ export function serializePostFull(post: PostFullInput) {
   };
 }
 
+export function serializeStudioPost<TId extends string>(post: PostFullInput & { _id: TId }) {
+  return {
+    id: post._id,
+    ...serializePostFull(post)
+  };
+}
+
 export function serializePublicPost(post: PostFullInput) {
   return serializePostFull(post);
 }
@@ -56,6 +63,13 @@ export function serializeAiResearchFull(entry: AiResearchInput) {
     excerpt: createExcerpt(entry.body),
     publishedAt: entry.publishedAt,
     readingTimeMinutes: estimateReadingTimeMinutes(entry.body)
+  };
+}
+
+export function serializeStudioAiResearch<TId extends string>(entry: AiResearchInput & { _id: TId }) {
+  return {
+    id: entry._id,
+    ...serializeAiResearchFull(entry)
   };
 }
 

@@ -134,3 +134,29 @@ test("bookmark internals reject duplicate normalized URLs owned by another bookm
 
   expect(patch).not.toHaveBeenCalled();
 });
+
+test("bookmark internals deleteById deletes an existing bookmark and rejects missing ones", async () => {
+  const bookmarkInternals = await import("../convex/bookmarkInternals");
+  const deleteById = bookmarkInternals.deleteById as unknown as {
+    handler: (ctx: Record<string, unknown>, args: { id: string }) => Promise<unknown>;
+  };
+  let exists = true;
+  const del = vi.fn(async () => {
+    exists = false;
+  });
+  const ctx = {
+    db: {
+      get: vi.fn(async () => (exists ? { _id: "bookmark-1", thumbnailStorageId: "storage-id" } : null)),
+      delete: del
+    },
+    storage: {
+      getUrl: vi.fn(async () => "https://example.com/thumbnail.png"),
+      delete: vi.fn(async () => {})
+    }
+  };
+
+  await expect(deleteById.handler(ctx, { id: "bookmark-1" })).resolves.toEqual({ ok: true, id: "bookmark-1" });
+  expect(del).toHaveBeenCalledWith("bookmark-1");
+  expect(ctx.storage.delete).toHaveBeenCalledExactlyOnceWith("storage-id");
+  await expect(deleteById.handler(ctx, { id: "bookmark-1" })).rejects.toThrow("The bookmark could not be found.");
+});

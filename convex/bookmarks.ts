@@ -121,34 +121,34 @@ export const updateForStudio = internalAction({
     const currentThumbnailSourceUrl = String(existing.thumbnailSourceUrl || "").trim();
     const nextThumbnailSourceUrl = String(args.thumbnailSourceUrl || "").trim();
 
-    let thumbnailSourceUrl: string | undefined = currentThumbnailSourceUrl || undefined;
-    let thumbnailStorageId: string | undefined = existing.thumbnailStorageId || undefined;
-
-    if (nextThumbnailSourceUrl !== currentThumbnailSourceUrl) {
-      if (!nextThumbnailSourceUrl) {
-        await deleteThumbnail(ctx, existing.thumbnailStorageId);
-        thumbnailSourceUrl = undefined;
-        thumbnailStorageId = undefined;
-      } else {
-        const storedThumbnailId = await storeThumbnail(ctx, nextThumbnailSourceUrl);
-
-        await deleteThumbnail(ctx, existing.thumbnailStorageId);
-        thumbnailSourceUrl = nextThumbnailSourceUrl;
-        thumbnailStorageId = storedThumbnailId;
-      }
+    const thumbnailChanged = nextThumbnailSourceUrl !== currentThumbnailSourceUrl;
+    let thumbnailStorageId = existing.thumbnailStorageId ?? undefined;
+    if (thumbnailChanged) {
+      thumbnailStorageId = nextThumbnailSourceUrl ? await storeThumbnail(ctx, nextThumbnailSourceUrl) : undefined;
     }
 
-    await ctx.runMutation(api.bookmarkInternals.updateById, {
-      id: args.id,
-      url,
-      title: args.title.trim() || hostname,
-      description: args.description.trim() || `Saved from ${hostname}.`,
-      source: args.source.trim() || hostname,
-      note: args.note.trim(),
-      addedAt: args.addedAt,
-      thumbnailSourceUrl,
-      thumbnailStorageId
-    });
+    try {
+      await ctx.runMutation(api.bookmarkInternals.updateById, {
+        id: args.id,
+        url,
+        title: args.title.trim() || hostname,
+        description: args.description.trim() || `Saved from ${hostname}.`,
+        source: args.source.trim() || hostname,
+        note: args.note.trim(),
+        addedAt: args.addedAt,
+        thumbnailSourceUrl: nextThumbnailSourceUrl || undefined,
+        thumbnailStorageId
+      });
+    } catch (error) {
+      if (thumbnailChanged) {
+        await deleteThumbnail(ctx, thumbnailStorageId);
+      }
+      throw error;
+    }
+
+    if (thumbnailChanged) {
+      await deleteThumbnail(ctx, existing.thumbnailStorageId);
+    }
 
     const bookmark = await ctx.runQuery(api.bookmarkInternals.byId, { id: args.id });
 

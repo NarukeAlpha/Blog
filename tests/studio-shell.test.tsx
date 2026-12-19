@@ -56,7 +56,7 @@ test("studio routes publish posts from the redesigned editor", async () => {
   const studio = await renderStudioApp();
 
   fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /New Post/i }));
-  fireEvent.change(screen.getByPlaceholderText("Post title"), { target: { value: "Shipping Notes" } });
+  fireEvent.change(await screen.findByLabelText("Post title"), { target: { value: "Shipping Notes" } });
   fireEvent.change(screen.getByPlaceholderText("Write your post in Markdown..."), { target: { value: "Body copy" } });
   fireEvent.click(screen.getByRole("button", { name: /Publish to Convex/i }));
 
@@ -83,6 +83,22 @@ test("studio routes publish bookmarks and refresh status", async () => {
   expect(await screen.findByText("Bookmark saved")).toBeInTheDocument();
   await waitFor(() => expect(studio.listBookmarks).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(studio.getStatus).toHaveBeenCalled());
+});
+
+test("manual bookmark entry sends the public fields separately from the note", async () => {
+  const studio = await renderStudioApp();
+  fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Bookmarks/i }));
+  await waitFor(() => expect(studio.listBookmarks).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("button", { name: /New Bookmark/i }));
+  const dialog = within(await screen.findByRole("dialog", { name: /New Bookmark/i }));
+  fireEvent.click(dialog.getByRole("checkbox", { name: /manually/i }));
+  fireEvent.change(dialog.getByLabelText("URL"), { target: { value: "https://example.org/" } });
+  fireEvent.change(dialog.getByLabelText("Title"), { target: { value: "A link" } });
+  fireEvent.change(dialog.getByLabelText("Note"), { target: { value: "Private" } });
+  fireEvent.click(dialog.getByRole("button", { name: /Publish Bookmark/i }));
+  await waitFor(() => expect(studio.publishBookmark).toHaveBeenCalledWith({
+    url: "https://example.org/", note: "Private", manual: { title: "A link", description: "" }
+  }));
 });
 
 test("studio bookmark management loads existing bookmarks and saves edits", async () => {
@@ -171,7 +187,8 @@ test("studio routes save nested environment settings and clear deploy keys", asy
 
   fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Settings/i }));
 
-  fireEvent.change(screen.getAllByPlaceholderText("https://your-deployment.convex.cloud")[1], {
+  const convexUrlInputs = await screen.findAllByPlaceholderText("https://your-deployment.convex.cloud");
+  fireEvent.change(convexUrlInputs[1], {
     target: { value: "https://next-team.convex.cloud" }
   });
   fireEvent.click(screen.getByRole("button", { name: "Clear" }));
@@ -189,4 +206,96 @@ test("studio routes save nested environment settings and clear deploy keys", asy
     opencodeModelId: "gpt-4"
   })));
   expect(await screen.findByText("Settings saved")).toBeInTheDocument();
+});
+
+test("studio post editor loads published posts, saves edits, and deletes posts", async () => {
+  const studio = await renderStudioApp();
+
+  fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /New Post/i }));
+  await waitFor(() => expect(studio.listPosts).toHaveBeenCalledTimes(1));
+
+  fireEvent.click(await screen.findByRole("button", { name: /Latest Post/i }));
+  expect(await screen.findByRole("heading", { name: "Edit Post" })).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Post title"), { target: { value: "Edited Post" } });
+  fireEvent.change(screen.getByPlaceholderText("Write your post in Markdown..."), { target: { value: "Edited body" } });
+  fireEvent.change(screen.getByLabelText("Published At"), { target: { value: "2026-01-08T10:15" } });
+  fireEvent.click(screen.getByRole("button", { name: /Save Changes/i }));
+
+  await waitFor(() => expect(studio.updatePost).toHaveBeenCalledWith({
+    id: "post-1",
+    title: "Edited Post",
+    body: "Edited body",
+    publishedAt: new Date("2026-01-08T10:15").getTime()
+  }));
+  expect(await screen.findByText("Post updated")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /Delete Post/i }));
+  fireEvent.click(screen.getByRole("button", { name: /Confirm Delete/i }));
+
+  await waitFor(() => expect(studio.deletePost).toHaveBeenCalledWith({ id: "post-1" }));
+  expect(await screen.findByText("Post deleted")).toBeInTheDocument();
+});
+
+test("studio bookmark editor deletes a bookmark with confirmation", async () => {
+  const studio = await renderStudioApp();
+
+  fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /Bookmarks/i }));
+  await waitFor(() => expect(studio.listBookmarks).toHaveBeenCalledTimes(1));
+
+  fireEvent.doubleClick(await screen.findByText("Another Bookmark"));
+  const dialog = await screen.findByRole("dialog", { name: /Edit Bookmark/i });
+
+  fireEvent.click(within(dialog).getByRole("button", { name: /Delete Bookmark/i }));
+  fireEvent.click(within(dialog).getByRole("button", { name: /Confirm Delete/i }));
+
+  await waitFor(() => expect(studio.deleteBookmark).toHaveBeenCalledWith({ id: "bookmark-2" }));
+  expect(await screen.findByText("Bookmark deleted")).toBeInTheDocument();
+});
+
+test("studio AI research page publishes, edits, and deletes research entries", async () => {
+  const studio = await renderStudioApp();
+
+  fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: /AI Research/i }));
+  await waitFor(() => expect(studio.listAiResearch).toHaveBeenCalledTimes(1));
+  expect(await screen.findByText("Local Inference Stack")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /New Research/i }));
+  const newDialog = await screen.findByRole("dialog", { name: /New AI Research/i });
+
+  fireEvent.change(within(newDialog).getByLabelText("Title"), { target: { value: "Voice Pipeline Notes" } });
+  fireEvent.change(within(newDialog).getByLabelText("Model"), { target: { value: "openai/gpt-5.4" } });
+  fireEvent.change(within(newDialog).getByLabelText("Prompt"), { target: { value: "Evaluate TTS models" } });
+  fireEvent.change(within(newDialog).getByLabelText("Markdown Body"), { target: { value: "# Findings\nFast." } });
+  fireEvent.click(within(newDialog).getByRole("button", { name: /Publish Research/i }));
+
+  await waitFor(() => expect(studio.publishAiResearch).toHaveBeenCalledWith({
+    title: "Voice Pipeline Notes",
+    model: "openai/gpt-5.4",
+    prompt: "Evaluate TTS models",
+    body: "# Findings\nFast."
+  }));
+  expect(await screen.findByText("AI research published")).toBeInTheDocument();
+
+  fireEvent.doubleClick(await screen.findByText("Local Inference Stack"));
+  const editDialog = await screen.findByRole("dialog", { name: /Edit AI Research/i });
+
+  fireEvent.change(within(editDialog).getByLabelText("Title"), { target: { value: "Updated Inference Stack" } });
+  fireEvent.change(within(editDialog).getByLabelText("Published At"), { target: { value: "2026-01-09T11:30" } });
+  fireEvent.click(within(editDialog).getByRole("button", { name: /Save Changes/i }));
+
+  await waitFor(() => expect(studio.updateAiResearch).toHaveBeenCalledWith(expect.objectContaining({
+    id: "research-1",
+    title: "Updated Inference Stack",
+    publishedAt: new Date("2026-01-09T11:30").getTime()
+  })));
+  expect(await screen.findByText("AI research updated")).toBeInTheDocument();
+
+  fireEvent.doubleClick(await within(screen.getByRole("main")).findByText("Updated Inference Stack"));
+  const deleteDialog = await screen.findByRole("dialog", { name: /Edit AI Research/i });
+  fireEvent.click(within(deleteDialog).getByRole("button", { name: /Delete Research/i }));
+  fireEvent.click(within(deleteDialog).getByRole("button", { name: /Confirm Delete/i }));
+
+  await waitFor(() => expect(studio.deleteAiResearch).toHaveBeenCalledWith({ id: "research-1" }));
+  expect(await screen.findByText("AI research deleted")).toBeInTheDocument();
 });

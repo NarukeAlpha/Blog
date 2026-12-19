@@ -352,3 +352,31 @@ test("studio bookmark updates continue when stored thumbnail deletion fails", as
     thumbnailStorageId: undefined
   }));
 });
+
+test("a rejected bookmark edit discards only the newly uploaded thumbnail", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => ({
+    ok: true,
+    headers: new Headers({ "content-type": "image/png" }),
+    blob: async () => new Blob(["image"], { type: "image/png" })
+  })));
+  const bookmarksModule = await import("../convex/bookmarks");
+  const updateForStudio = bookmarksModule.updateForStudio as unknown as {
+    handler: (ctx: Record<string, unknown>, args: Record<string, unknown>) => Promise<unknown>;
+  };
+  const existingBookmark = createExistingBookmark();
+  const runQuery = vi.fn(async () => existingBookmark);
+  const runMutation = vi.fn(async () => {
+    throw new Error("A bookmark with this URL already exists.");
+  });
+  const storage = {
+    store: vi.fn(async () => "new-storage"),
+    delete: vi.fn(async () => {})
+  };
+
+  await expect(updateForStudio.handler({ runQuery, runMutation, storage }, {
+    ...existingBookmark,
+    thumbnailSourceUrl: "https://example.com/new-image.png"
+  })).rejects.toThrow("A bookmark with this URL already exists.");
+
+  expect(storage.delete).toHaveBeenCalledExactlyOnceWith("new-storage");
+});

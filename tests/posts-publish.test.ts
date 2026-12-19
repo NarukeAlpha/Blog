@@ -108,3 +108,60 @@ test("posts publish creates unique slugs with the by_slug index", async () => {
     readingTimeMinutes: 1
   });
 });
+
+test("posts updateById and deleteById update and delete existing posts", async () => {
+  const postsModule = await import("../convex/posts");
+  const updateById = postsModule.updateById as unknown as {
+    handler: (ctx: unknown, args: { id: string; title: string; body: string; publishedAt: number }) => Promise<unknown>;
+  };
+  const deleteById = postsModule.deleteById as unknown as {
+    handler: (ctx: unknown, args: { id: string }) => Promise<unknown>;
+  };
+
+  let storedPost: Record<string, unknown> | null = {
+    _id: "post-1",
+    slug: "hello-world",
+    title: "Hello World",
+    body: "Old body",
+    excerpt: "Old body",
+    publishedAt: 100,
+    readingTimeMinutes: 1
+  };
+  const patch = vi.fn(async (_id: string, next: Record<string, unknown>) => {
+    storedPost = { ...(storedPost || {}), ...next };
+  });
+  const del = vi.fn(async () => {
+    storedPost = null;
+  });
+  const get = vi.fn(async () => storedPost);
+  const ctx = { db: { get, patch, delete: del } };
+
+  await expect(
+    updateById.handler(ctx, {
+      id: "post-1",
+      title: "  Updated Title  ",
+      body: "Updated\r\nbody text",
+      publishedAt: 500
+    })
+  ).resolves.toEqual({
+    id: "post-1",
+    slug: "hello-world",
+    title: "Updated Title",
+    body: "Updated\nbody text",
+    excerpt: "Updated body text",
+    publishedAt: 500,
+    readingTimeMinutes: 1
+  });
+
+  expect(patch).toHaveBeenCalledWith("post-1", {
+    title: "Updated Title",
+    body: "Updated\nbody text",
+    excerpt: "Updated body text",
+    publishedAt: 500,
+    readingTimeMinutes: 1
+  });
+
+  await expect(deleteById.handler(ctx, { id: "post-1" })).resolves.toEqual({ ok: true, id: "post-1" });
+  expect(del).toHaveBeenCalledWith("post-1");
+  await expect(deleteById.handler(ctx, { id: "post-1" })).rejects.toThrow("The post could not be found.");
+});

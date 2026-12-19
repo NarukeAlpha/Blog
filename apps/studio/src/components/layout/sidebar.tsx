@@ -1,6 +1,7 @@
 import { useLocation } from "wouter";
 import {
   BookmarkPlus,
+  Brain,
   Database,
   NotebookPen,
   Settings2,
@@ -14,7 +15,8 @@ const navItems = [
   { path: "/", label: "Dashboard", icon: Database, shortcut: "⌘1" },
   { path: "/post", label: "New Post", icon: NotebookPen, shortcut: "⌘2" },
   { path: "/bookmarks", label: "Bookmarks", icon: BookmarkPlus, shortcut: "⌘3" },
-  { path: "/settings", label: "Settings", icon: Settings2, shortcut: "⌘4" },
+  { path: "/research", label: "AI Research", icon: Brain, shortcut: "⌘4" },
+  { path: "/settings", label: "Settings", icon: Settings2, shortcut: "⌘5" },
 ] as const;
 
 const envLabels = { dev: "Dev", prod: "Prod" } as const;
@@ -64,9 +66,10 @@ export function Sidebar() {
           <span className={cn("h-2 w-2 rounded-full", status.opencodeReady ? "bg-success" : status.opencodeConfigured ? "bg-warning" : "bg-muted-foreground/40")} />
           <span className="text-muted-foreground">OpenCode: {status.opencodeReady ? "Ready" : status.opencodeConfigured ? "Idle" : "Off"}</span>
         </div>
-        <div className="mt-1 flex gap-3 border-t border-border pt-2 text-muted-foreground/70">
+        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 border-t border-border pt-2 text-muted-foreground/70">
           <span>posts: {status.postCount ?? "–"}</span>
           <span>saves: {status.bookmarkCount ?? "–"}</span>
+          <span>research: {status.aiResearchCount ?? "–"}</span>
         </div>
       </div>
     </aside>

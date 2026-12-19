@@ -1,46 +1,21 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
-import { Check, Circle, Loader2, Plus, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 
 import { Button } from "@studio/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@studio/components/ui/card";
 import { Input } from "@studio/components/ui/input";
 import { Textarea } from "@studio/components/ui/textarea";
-import { cn } from "@studio/lib/utils";
+import { cn, formatDateTimeLocal, parseDateTimeLocal } from "@studio/lib/utils";
 import { useStudio } from "@studio/providers/studio-context";
 import { formatDate } from "@shared/text";
 import type { BookmarkPublishResult, StudioBookmarkRecord } from "@shared/types";
 
-type StepStatus = "pending" | "active" | "done" | "error";
 type ModalMode = "new" | "edit" | null;
-
-interface Step {
-  label: string;
-  status: StepStatus;
-}
-
-function StepIcon({ status }: { status: StepStatus }) {
-  if (status === "done") return <Check className="h-3.5 w-3.5 text-success" />;
-  if (status === "active") return <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />;
-  if (status === "error") return <span className="h-3.5 w-3.5 text-destructive">x</span>;
-  return <Circle className="h-3.5 w-3.5 text-muted-foreground/40" />;
-}
 
 function cloneBookmark(bookmark: StudioBookmarkRecord) {
   return { ...bookmark };
-}
-
-function formatDateTimeLocal(value: number) {
-  const date = new Date(value);
-  const pad = (entry: number) => String(entry).padStart(2, "0");
-
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function parseDateTimeLocal(value: string) {
-  const timestamp = new Date(value).getTime();
-  return Number.isFinite(timestamp) ? timestamp : null;
 }
 
 export function BookmarksPage() {
@@ -49,8 +24,8 @@ export function BookmarksPage() {
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
+  const [manual, setManual] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
-  const [steps, setSteps] = useState<Step[]>([]);
   const [bookmarks, setBookmarks] = useState<StudioBookmarkRecord[]>([]);
   const [openedBookmarkId, setOpenedBookmarkId] = useState<string | null>(null);
   const [draft, setDraft] = useState<StudioBookmarkRecord | null>(null);
@@ -59,6 +34,8 @@ export function BookmarksPage() {
   const [listError, setListError] = useState("");
   const [editorError, setEditorError] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const canManage = status.convexConfigured && status.deployKeyConfigured;
   const envLabel = status.activeEnvironment === "prod" ? "Prod" : "Dev";
@@ -66,7 +43,6 @@ export function BookmarksPage() {
   const resetCreateForm = useCallback(() => {
     setUrl("");
     setNote("");
-    setSteps([]);
   }, []);
 
   const resetModalState = useCallback(() => {
@@ -74,16 +50,17 @@ export function BookmarksPage() {
     setEditorError("");
     setDraft(null);
     setDraftAddedAtInput("");
+    setConfirmDelete(false);
     resetCreateForm();
   }, [resetCreateForm]);
 
   const closeModal = useCallback(() => {
-    if (isPublishing || isUpdating) {
+    if (isPublishing || isUpdating || isDeleting) {
       return;
     }
 
     resetModalState();
-  }, [isPublishing, isUpdating, resetModalState]);
+  }, [isDeleting, isPublishing, isUpdating, resetModalState]);
 
   useEffect(() => {
     if (!modalMode) {
@@ -137,54 +114,38 @@ export function BookmarksPage() {
     void loadBookmarks();
   }, [canManage, loadBookmarks, resetCreateForm, status.activeEnvironment, status.convexUrl]);
 
-  const advanceStep = (index: number, nextStatus: StepStatus) =>
-    setSteps((prev) => prev.map((step, stepIndex) => (stepIndex === index ? { ...step, status: nextStatus } : step)));
-
   const handleOpenNew = useCallback(() => {
     resetCreateForm();
+    setManual(!status.opencodeConfigured);
     setEditorError("");
     setModalMode("new");
-  }, [resetCreateForm]);
+  }, [resetCreateForm, status.opencodeConfigured]);
 
   const handleOpenEdit = useCallback((bookmark: StudioBookmarkRecord) => {
     setOpenedBookmarkId(bookmark.id);
     setDraft(cloneBookmark(bookmark));
     setDraftAddedAtInput(formatDateTimeLocal(bookmark.addedAt));
     setEditorError("");
+    setConfirmDelete(false);
     setModalMode("edit");
   }, []);
 
-  const handlePublish = useCallback(async (event: FormEvent) => {
+  const handlePublish = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!canManage || !url.trim() || isPublishing) {
       return;
     }
 
-    const pipeline: Step[] = [
-      { label: "URL validated", status: "pending" },
-      { label: status.opencodeConfigured ? "Researching via OpenCode" : "Building metadata", status: "pending" },
-      { label: "Saving to Convex", status: "pending" },
-      { label: "Mirroring thumbnail", status: "pending" }
-    ];
-
-    setSteps(pipeline);
+    const form = new FormData(event.currentTarget);
     setIsPublishing(true);
 
     try {
-      advanceStep(0, "active");
-      new URL(url);
-      advanceStep(0, "done");
-
-      advanceStep(1, "active");
-      advanceStep(1, "done");
-
-      advanceStep(2, "active");
-      const result: BookmarkPublishResult = await bridge.publishBookmark({ url: url.trim(), note: note.trim() });
-      advanceStep(2, "done");
-
-      advanceStep(3, "active");
-      advanceStep(3, "done");
+      const result: BookmarkPublishResult = await bridge.publishBookmark({
+        url: url.trim(),
+        note: note.trim(),
+        ...(manual ? { manual: { title: String(form.get("title")), description: String(form.get("description")) } } : {})
+      });
 
       toast.success("Bookmark saved", { description: result.bookmark.title });
       setOpenedBookmarkId(result.bookmark.id);
@@ -195,11 +156,10 @@ export function BookmarksPage() {
       const message = error instanceof Error ? error.message : "Something went wrong.";
 
       toast.error("Bookmark failed", { description: message });
-      setSteps((prev) => prev.map((step) => (step.status === "active" ? { ...step, status: "error" } : step)));
     } finally {
       setIsPublishing(false);
     }
-  }, [bridge, canManage, loadBookmarks, note, refreshStatus, resetModalState, status.opencodeConfigured, url, isPublishing]);
+  }, [bridge, canManage, loadBookmarks, note, refreshStatus, resetModalState, manual, url, isPublishing]);
 
   const handleDraftChange = useCallback(
     (field: keyof Pick<StudioBookmarkRecord, "url" | "title" | "description" | "source" | "note" | "thumbnailSourceUrl">, value: string) => {
@@ -208,16 +168,27 @@ export function BookmarksPage() {
     []
   );
 
-  const handleAddedAtChange = useCallback((value: string) => {
-    setDraftAddedAtInput(value);
-    const nextTimestamp = parseDateTimeLocal(value);
-
-    if (nextTimestamp === null) {
+  const handleDelete = useCallback(async () => {
+    if (!canManage || !draft || isUpdating || isDeleting) {
       return;
     }
 
-    setDraft((current) => (current ? { ...current, addedAt: nextTimestamp } : current));
-  }, []);
+    setIsDeleting(true);
+    setEditorError("");
+
+    try {
+      await bridge.deleteBookmark({ id: draft.id });
+      toast.success("Bookmark deleted", { description: draft.title });
+      setOpenedBookmarkId((current) => (current === draft.id ? null : current));
+      resetModalState();
+      await loadBookmarks();
+      void refreshStatus();
+    } catch (error) {
+      setEditorError(error instanceof Error ? error.message : "Failed to delete bookmark.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [bridge, canManage, draft, isDeleting, isUpdating, loadBookmarks, refreshStatus, resetModalState]);
 
   const handleUpdate = useCallback(async (event: FormEvent) => {
     event.preventDefault();
@@ -226,7 +197,7 @@ export function BookmarksPage() {
       return;
     }
 
-    const addedAt = parseDateTimeLocal(draftAddedAtInput);
+    const addedAt = parseDateTimeLocal(draftAddedAtInput, draft.addedAt);
 
     if (addedAt === null) {
       setEditorError("Choose a valid saved-at date and time.");
@@ -266,7 +237,7 @@ export function BookmarksPage() {
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-2xl font-semibold text-foreground">Bookmarks</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Compact list view with modal-based create and edit flows.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Manage the links on your public reading list.</p>
           </div>
           <Button type="button" className="shrink-0" onClick={handleOpenNew} disabled={!canManage}>
             <Plus className="h-4 w-4" />
@@ -364,10 +335,10 @@ export function BookmarksPage() {
                   <p className="mt-1 text-sm text-muted-foreground">
                     {modalMode === "new"
                       ? "Save a new link into your bookmark collection."
-                      : "Adjust the saved bookmark fields without blowing out the page layout."}
+                      : "Update the link, public details, or private note."}
                   </p>
                 </div>
-                <Button type="button" variant="ghost" size="icon" onClick={closeModal} disabled={isPublishing || isUpdating} aria-label="Close">
+                <Button type="button" variant="ghost" size="icon" onClick={closeModal} disabled={isPublishing || isUpdating || isDeleting} aria-label="Close">
                   <X className="h-4 w-4" />
                 </Button>
               </div>
@@ -388,6 +359,14 @@ export function BookmarksPage() {
                       />
                     </div>
 
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={manual} disabled={isPublishing} onChange={(event) => setManual(event.target.checked)} />
+                      Enter details manually without OpenCode
+                    </label>
+                    <fieldset hidden={!manual} disabled={!manual || isPublishing} className="space-y-3">
+                      <Input aria-label="Title" name="title" placeholder="Title (defaults to domain)" />
+                      <Textarea aria-label="Description" name="description" placeholder="Public description (optional)" />
+                    </fieldset>
                     <div className="space-y-2">
                       <label htmlFor="new-bookmark-note" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Note</label>
                       <Textarea
@@ -401,23 +380,8 @@ export function BookmarksPage() {
                       />
                     </div>
 
-                    {steps.length > 0 ? (
-                      <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-4">
-                        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">Processing</p>
-                        {steps.map((step, index) => (
-                          <div key={index} className="flex items-center gap-2 text-sm">
-                            <StepIcon status={step.status} />
-                            <span className={cn(
-                              step.status === "done" ? "text-foreground" :
-                                step.status === "active" ? "text-primary" :
-                                  step.status === "error" ? "text-destructive" :
-                                    "text-muted-foreground/60"
-                            )}>
-                              {step.label}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                    {isPublishing && !manual ? (
+                      <p role="status" className="text-sm text-muted-foreground">Looking up the link with OpenCode and saving it to Convex…</p>
                     ) : null}
 
                     <div className="flex justify-end gap-3">
@@ -485,7 +449,7 @@ export function BookmarksPage() {
                             id="bookmark-added-at"
                             type="datetime-local"
                             value={draftAddedAtInput}
-                            onChange={(event) => handleAddedAtChange(event.target.value)}
+                            onChange={(event) => setDraftAddedAtInput(event.target.value)}
                             disabled={isUpdating}
                             required
                           />
@@ -521,13 +485,49 @@ export function BookmarksPage() {
                         </div>
                       ) : null}
 
-                      <div className="flex justify-end gap-3">
-                        <Button type="button" variant="ghost" onClick={closeModal} disabled={isUpdating}>
-                          Cancel
-                        </Button>
-                        <Button type="submit" disabled={isUpdating || !canManage}>
-                          {isUpdating ? "Saving..." : "Save Changes"}
-                        </Button>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          {confirmDelete ? (
+                            <>
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                onClick={() => void handleDelete()}
+                                disabled={isDeleting || isUpdating || !canManage}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                {isDeleting ? "Deleting..." : "Confirm Delete"}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setConfirmDelete(false)}
+                                disabled={isDeleting}
+                              >
+                                Keep
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              onClick={() => setConfirmDelete(true)}
+                              disabled={isDeleting || isUpdating || !canManage}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Delete Bookmark
+                            </Button>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <Button type="button" variant="ghost" onClick={closeModal} disabled={isUpdating || isDeleting}>
+                            Cancel
+                          </Button>
+                          <Button type="submit" disabled={isUpdating || isDeleting || !canManage}>
+                            {isUpdating ? "Saving..." : "Save Changes"}
+                          </Button>
+                        </div>
                       </div>
                     </div>
 

@@ -38,7 +38,14 @@ test("preload exposes the studio bridge and routes IPC calls", async () => {
       }
     }
   });
+  studioBridge.listPosts();
   studioBridge.publishPost({ title: "Hello", body: "Body" });
+  studioBridge.updatePost({ id: "post-1", title: "Hello", body: "Body", publishedAt: 123 });
+  studioBridge.deletePost({ id: "post-1" });
+  studioBridge.listAiResearch();
+  studioBridge.publishAiResearch({ title: "Research", body: "Body", model: "gpt-5.4", prompt: "Prompt" });
+  studioBridge.updateAiResearch({ id: "research-1", title: "Research", body: "Body", model: "gpt-5.4", prompt: "Prompt", publishedAt: 123 });
+  studioBridge.deleteAiResearch({ id: "research-1" });
   studioBridge.publishBookmark({ url: "https://example.com", note: "Note" });
   studioBridge.listBookmarks();
   studioBridge.updateBookmark({
@@ -51,6 +58,7 @@ test("preload exposes the studio bridge and routes IPC calls", async () => {
     addedAt: 123,
     thumbnailSourceUrl: ""
   });
+  studioBridge.deleteBookmark({ id: "bookmark-1" });
   studioBridge.openExternal("https://example.com");
 
   expect(invoke).toHaveBeenNthCalledWith(1, "studio:get-bootstrap");
@@ -63,10 +71,24 @@ test("preload exposes the studio bridge and routes IPC calls", async () => {
       }
     }
   });
-  expect(invoke).toHaveBeenNthCalledWith(4, "studio:publish-post", { title: "Hello", body: "Body" });
-  expect(invoke).toHaveBeenNthCalledWith(5, "studio:publish-bookmark", { url: "https://example.com", note: "Note" });
-  expect(invoke).toHaveBeenNthCalledWith(6, "studio:list-bookmarks");
-  expect(invoke).toHaveBeenNthCalledWith(7, "studio:update-bookmark", {
+  expect(invoke).toHaveBeenNthCalledWith(4, "studio:list-posts");
+  expect(invoke).toHaveBeenNthCalledWith(5, "studio:publish-post", { title: "Hello", body: "Body" });
+  expect(invoke).toHaveBeenNthCalledWith(6, "studio:update-post", { id: "post-1", title: "Hello", body: "Body", publishedAt: 123 });
+  expect(invoke).toHaveBeenNthCalledWith(7, "studio:delete-post", { id: "post-1" });
+  expect(invoke).toHaveBeenNthCalledWith(8, "studio:list-ai-research");
+  expect(invoke).toHaveBeenNthCalledWith(9, "studio:publish-ai-research", { title: "Research", body: "Body", model: "gpt-5.4", prompt: "Prompt" });
+  expect(invoke).toHaveBeenNthCalledWith(10, "studio:update-ai-research", {
+    id: "research-1",
+    title: "Research",
+    body: "Body",
+    model: "gpt-5.4",
+    prompt: "Prompt",
+    publishedAt: 123
+  });
+  expect(invoke).toHaveBeenNthCalledWith(11, "studio:delete-ai-research", { id: "research-1" });
+  expect(invoke).toHaveBeenNthCalledWith(12, "studio:publish-bookmark", { url: "https://example.com", note: "Note" });
+  expect(invoke).toHaveBeenNthCalledWith(13, "studio:list-bookmarks");
+  expect(invoke).toHaveBeenNthCalledWith(14, "studio:update-bookmark", {
     id: "bookmark-1",
     url: "https://example.com",
     title: "Bookmark",
@@ -76,5 +98,6 @@ test("preload exposes the studio bridge and routes IPC calls", async () => {
     addedAt: 123,
     thumbnailSourceUrl: ""
   });
-  expect(invoke).toHaveBeenNthCalledWith(8, "studio:open-external", "https://example.com");
+  expect(invoke).toHaveBeenNthCalledWith(15, "studio:delete-bookmark", { id: "bookmark-1" });
+  expect(invoke).toHaveBeenNthCalledWith(16, "studio:open-external", "https://example.com");
 });

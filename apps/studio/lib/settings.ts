@@ -198,7 +198,7 @@ function getEnvironmentDefaults() {
     convexUrl: normalizeString(process.env.CONVEX_URL || process.env.VITE_CONVEX_URL),
     convexSiteUrl: normalizeString(process.env.CONVEX_SITE_URL || process.env.VITE_CONVEX_SITE_URL),
     publicSiteUrl: normalizeString(process.env.PUBLIC_SITE_URL || process.env.VITE_PUBLIC_SITE_URL),
-    deployKey: normalizeString(process.env.STUDIO_WRITE_KEY || process.env.CONVEX_DEPLOY_KEY)
+    deployKey: normalizeString(process.env.STUDIO_WRITE_KEY)
   };
   const prodDefaults = readEnvironmentDefaults("prod");
   const defaults = {

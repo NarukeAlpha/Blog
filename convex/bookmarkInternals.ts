@@ -156,3 +156,27 @@ export const byId = internalQuery({
     return serializeStudioBookmark(bookmark, (storageId) => ctx.storage.getUrl(storageId));
   }
 });
+
+export const deleteById = internalMutation({
+  args: {
+    id: v.id("bookmarks")
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.get(args.id);
+
+    if (!existing) {
+      throw new Error("The bookmark could not be found.");
+    }
+
+    await ctx.db.delete(args.id);
+    const thumbnailId = existing.thumbnailStorageId;
+    if (thumbnailId && await ctx.storage.getUrl(thumbnailId)) {
+      await ctx.storage.delete(thumbnailId);
+    }
+
+    return {
+      ok: true,
+      id: args.id
+    };
+  }
+});

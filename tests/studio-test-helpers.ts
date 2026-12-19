@@ -1,14 +1,20 @@
 import type {
+  AiResearchPublishResult,
   BookmarkPublishResult,
   PostPublishResult,
   SaveStudioEnvironmentSettingsPayload,
   SaveStudioSettingsPayload,
+  StudioAiResearchRecord,
+  StudioAiResearchUpdatePayload,
   StudioBookmarkRecord,
   StudioBookmarkUpdatePayload,
   StudioBootstrap,
   StudioBridge,
+  StudioDeletePayload,
   StudioEnvironment,
   StudioEnvironmentSettings,
+  StudioPostRecord,
+  StudioPostUpdatePayload,
   StudioSettings,
   StudioStatus
 } from "@shared/types";
@@ -75,9 +81,11 @@ export function createStudioStatus(overrides: Partial<StudioStatus> = {}): Studi
     opencodeReady: true,
     postCount: 3,
     bookmarkCount: 2,
+    aiResearchCount: 1,
     overview: {
       postCount: 3,
       bookmarkCount: 2,
+      aiResearchCount: 1,
       latestPosts: [
         {
           slug: "latest-post",
@@ -115,6 +123,34 @@ export function createStudioBookmark(overrides: Partial<StudioBookmarkRecord> = 
     addedAt: Date.UTC(2026, 0, 6),
     thumbnailSourceUrl: "",
     thumbnailStorageId: null,
+    ...overrides
+  };
+}
+
+export function createStudioPost(overrides: Partial<StudioPostRecord> = {}): StudioPostRecord {
+  return {
+    id: "post-1",
+    slug: "latest-post",
+    title: "Latest Post",
+    body: "Latest body",
+    excerpt: "Latest excerpt",
+    publishedAt: Date.UTC(2026, 0, 5),
+    readingTimeMinutes: 4,
+    ...overrides
+  };
+}
+
+export function createStudioAiResearch(overrides: Partial<StudioAiResearchRecord> = {}): StudioAiResearchRecord {
+  return {
+    id: "research-1",
+    slug: "local-stack",
+    title: "Local Inference Stack",
+    body: "Research findings",
+    model: "openai/gpt-5.4",
+    prompt: "Compare local inference runtimes",
+    excerpt: "Research findings",
+    publishedAt: Date.UTC(2026, 0, 7),
+    readingTimeMinutes: 3,
     ...overrides
   };
 }
@@ -161,6 +197,8 @@ export function createBootstrap(overrides: Partial<StudioBootstrap> = {}): Studi
 
 export function createStudioBridge(overrides: Partial<StudioBridge> = {}): StudioBridge {
   let bootstrap = createBootstrap();
+  let studioPosts = [createStudioPost()];
+  let studioAiResearch = [createStudioAiResearch()];
   let studioBookmarks = [
     createStudioBookmark(),
     createStudioBookmark({
@@ -214,7 +252,45 @@ export function createStudioBridge(overrides: Partial<StudioBridge> = {}): Studi
     getBootstrap: vi.fn(async () => bootstrap),
     getStatus: vi.fn(async () => bootstrap.status),
     saveSettings,
+    listPosts: vi.fn(async () => studioPosts.map((post) => ({ ...post }))),
     publishPost: vi.fn(async () => postResult),
+    updatePost: vi.fn(async (payload: StudioPostUpdatePayload) => {
+      const existing = studioPosts.find((post) => post.id === payload.id);
+      const updatedPost = createStudioPost({
+        ...(existing || {}),
+        ...payload
+      });
+      studioPosts = studioPosts.map((post) => (post.id === payload.id ? updatedPost : post));
+      return updatedPost;
+    }),
+    deletePost: vi.fn(async (payload: StudioDeletePayload) => {
+      studioPosts = studioPosts.filter((post) => post.id !== payload.id);
+      return { ok: true, id: payload.id };
+    }),
+    listAiResearch: vi.fn(async () => studioAiResearch.map((entry) => ({ ...entry }))),
+    publishAiResearch: vi.fn(async (payload) => {
+      const entry = createStudioAiResearch({
+        id: `research-${studioAiResearch.length + 1}`,
+        slug: `research-${studioAiResearch.length + 1}`,
+        ...payload
+      });
+      studioAiResearch = [entry, ...studioAiResearch];
+      const result: AiResearchPublishResult = { ok: true, entry };
+      return result;
+    }),
+    updateAiResearch: vi.fn(async (payload: StudioAiResearchUpdatePayload) => {
+      const existing = studioAiResearch.find((entry) => entry.id === payload.id);
+      const updatedEntry = createStudioAiResearch({
+        ...(existing || {}),
+        ...payload
+      });
+      studioAiResearch = studioAiResearch.map((entry) => (entry.id === payload.id ? updatedEntry : entry));
+      return updatedEntry;
+    }),
+    deleteAiResearch: vi.fn(async (payload: StudioDeletePayload) => {
+      studioAiResearch = studioAiResearch.filter((entry) => entry.id !== payload.id);
+      return { ok: true, id: payload.id };
+    }),
     publishBookmark: vi.fn(async (payload) => {
       const bookmark = createStudioBookmark({
         id: `bookmark-${studioBookmarks.length + 1}`,
@@ -246,6 +322,10 @@ export function createStudioBridge(overrides: Partial<StudioBridge> = {}): Studi
 
       studioBookmarks = studioBookmarks.map((bookmark) => bookmark.id === payload.id ? updatedBookmark : bookmark);
       return updatedBookmark;
+    }),
+    deleteBookmark: vi.fn(async (payload: StudioDeletePayload) => {
+      studioBookmarks = studioBookmarks.filter((bookmark) => bookmark.id !== payload.id);
+      return { ok: true, id: payload.id };
     }),
     openExternal: vi.fn(async () => {}),
     isWindowFocused: vi.fn(async () => true),

@@ -3,29 +3,40 @@ import { fileURLToPath } from "node:url";
 
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 import type {
+  AiResearchPublishPayload,
   BookmarkPublishPayload,
   PostPublishPayload,
   SaveStudioSettingsPayload,
+  StudioAiResearchUpdatePayload,
   StudioBookmarkUpdatePayload,
   StudioBootstrap,
+  StudioDeletePayload,
+  StudioPostUpdatePayload,
   StudioStatus
 } from "@shared/types";
 import { IPC_CHANNELS } from "@shared/types";
 
 import {
+  deleteStudioAiResearch,
+  deleteStudioBookmark,
+  deleteStudioPost,
   getActiveStudioConnection,
   getPublicSiteCounts,
   getSiteOverview,
   hasDeployKey,
   isConvexConfigured,
   isConvexReachable,
+  listStudioAiResearch,
   listStudioBookmarks,
-  updateStudioBookmark
+  listStudioPosts,
+  updateStudioAiResearch,
+  updateStudioBookmark,
+  updateStudioPost
 } from "../lib/convex";
 import { loadWorkspaceEnv } from "../lib/env";
 import { isOpencodeConfigured, isOpencodeHealthy, shutdownOpencodeServer } from "../lib/opencode";
 import { getStudioPaths } from "../lib/paths";
-import { publishBookmarkLink, publishPostDraft } from "../lib/publish";
+import { publishAiResearchDraft, publishBookmarkLink, publishPostDraft } from "../lib/publish";
 import { getStudioSettings, saveStudioSettings } from "../lib/settings";
 import { ensureStudioDirectories } from "../lib/workspace";
 
@@ -50,6 +61,7 @@ async function getStatusPayload(): Promise<StudioStatus> {
   let convexReachable = false;
   let postCount: number | null = null;
   let bookmarkCount: number | null = null;
+  let aiResearchCount: number | null = null;
   let overview = null;
   let overviewError = null;
 
@@ -68,20 +80,27 @@ async function getStatusPayload(): Promise<StudioStatus> {
         overview = await getSiteOverview();
         postCount = overview.postCount;
         bookmarkCount = overview.bookmarkCount;
+        aiResearchCount = typeof overview.aiResearchCount === "number" ? overview.aiResearchCount : null;
       } catch (error) {
         overview = null;
         overviewError = error instanceof Error ? error.message : "Failed to load site overview.";
       }
     }
 
-    if (overview === null) {
+    if (overview === null || aiResearchCount === null) {
       try {
         const counts = await getPublicSiteCounts();
         if (postCount === null) postCount = counts.postCount;
         if (bookmarkCount === null) bookmarkCount = counts.bookmarkCount;
+        if (aiResearchCount === null && typeof counts.aiResearchCount === "number") {
+          aiResearchCount = counts.aiResearchCount;
+        }
       } catch {
-        postCount = null;
-        bookmarkCount = null;
+        if (overview === null) {
+          postCount = null;
+          bookmarkCount = null;
+          aiResearchCount = null;
+        }
       }
     }
   }
@@ -101,6 +120,7 @@ async function getStatusPayload(): Promise<StudioStatus> {
     opencodeReady,
     postCount,
     bookmarkCount,
+    aiResearchCount,
     overview,
     overviewError
   };
@@ -120,10 +140,18 @@ function registerIpc() {
     await saveStudioSettings(payload);
     return getBootstrapPayload();
   });
+  ipcMain.handle(IPC_CHANNELS.LIST_POSTS, async () => listStudioPosts());
   ipcMain.handle(IPC_CHANNELS.PUBLISH_POST, async (_event, payload: PostPublishPayload) => publishPostDraft(payload));
+  ipcMain.handle(IPC_CHANNELS.UPDATE_POST, async (_event, payload: StudioPostUpdatePayload) => updateStudioPost(payload));
+  ipcMain.handle(IPC_CHANNELS.DELETE_POST, async (_event, payload: StudioDeletePayload) => deleteStudioPost(payload));
+  ipcMain.handle(IPC_CHANNELS.LIST_AI_RESEARCH, async () => listStudioAiResearch());
+  ipcMain.handle(IPC_CHANNELS.PUBLISH_AI_RESEARCH, async (_event, payload: AiResearchPublishPayload) => publishAiResearchDraft(payload));
+  ipcMain.handle(IPC_CHANNELS.UPDATE_AI_RESEARCH, async (_event, payload: StudioAiResearchUpdatePayload) => updateStudioAiResearch(payload));
+  ipcMain.handle(IPC_CHANNELS.DELETE_AI_RESEARCH, async (_event, payload: StudioDeletePayload) => deleteStudioAiResearch(payload));
   ipcMain.handle(IPC_CHANNELS.PUBLISH_BOOKMARK, async (_event, payload: BookmarkPublishPayload) => publishBookmarkLink(payload));
   ipcMain.handle(IPC_CHANNELS.LIST_BOOKMARKS, async () => listStudioBookmarks());
   ipcMain.handle(IPC_CHANNELS.UPDATE_BOOKMARK, async (_event, payload: StudioBookmarkUpdatePayload) => updateStudioBookmark(payload));
+  ipcMain.handle(IPC_CHANNELS.DELETE_BOOKMARK, async (_event, payload: StudioDeletePayload) => deleteStudioBookmark(payload));
   ipcMain.handle(IPC_CHANNELS.OPEN_EXTERNAL, async (_event, url: string) => {
     await shell.openExternal(url);
   });

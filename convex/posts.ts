@@ -6,11 +6,12 @@ import { createExcerpt, estimateReadingTimeMinutes } from "../packages/shared/sr
 import { slugify } from "../packages/shared/src/slug";
 import { normalizeBody } from "../packages/shared/src/text";
 import { ConvexDatabase } from "./effects";
-import { serializePostFull } from "./mappers";
+import { serializePostFull, serializeStudioPost } from "./mappers";
 
 class PostValidationError extends Data.TaggedError("PostValidationError")<{ message: string }> {}
 class PostCreationError extends Data.TaggedError("PostCreationError")<{ message: string }> {}
-type PostPublishError = PostValidationError | PostCreationError;
+class PostNotFoundError extends Data.TaggedError("PostNotFoundError")<{ message: string }> {}
+type PostMutationError = PostValidationError | PostCreationError | PostNotFoundError;
 
 type PublishInput = {
   title: string;
@@ -68,6 +69,14 @@ export const list = internalQuery({
   }
 });
 
+export const listForStudio = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const posts = await ctx.db.query("posts").withIndex("by_publishedAt").order("desc").collect();
+    return posts.map(serializeStudioPost);
+  }
+});
+
 export const publish = internalMutation({
   args: {
     title: v.string(),
@@ -103,7 +112,91 @@ export const publish = internalMutation({
     const result = await Effect.runPromise(Effect.either(Effect.provideService(program, ConvexDatabase, ctx.db)));
 
     if (Either.isLeft(result)) {
-      const error: PostPublishError = result.left;
+      const error: PostMutationError = result.left;
+      throw new Error(error.message);
+    }
+
+    return result.right;
+  }
+});
+
+export const updateById = internalMutation({
+  args: {
+    id: v.id("posts"),
+    title: v.string(),
+    body: v.string(),
+    publishedAt: v.number()
+  },
+  handler: async (ctx, args) => {
+    const program = Effect.gen(function* () {
+      const input = yield* validatePublishInput(args);
+
+      if (!Number.isFinite(args.publishedAt)) {
+        return yield* Effect.fail(new PostValidationError({ message: "Posts need a valid publish date." }));
+      }
+
+      const db = yield* ConvexDatabase;
+      const existing = yield* Effect.promise(() => db.get(args.id));
+
+      if (!existing) {
+        return yield* Effect.fail(new PostNotFoundError({ message: "The post could not be found." }));
+      }
+
+      yield* Effect.promise(() =>
+        db.patch(args.id, {
+          title: input.title,
+          body: input.body,
+          excerpt: createExcerpt(input.body),
+          publishedAt: args.publishedAt,
+          readingTimeMinutes: estimateReadingTimeMinutes(input.body)
+        })
+      );
+
+      const updated = yield* Effect.promise(() => db.get(args.id));
+
+      if (!updated) {
+        return yield* Effect.fail(new PostCreationError({ message: "The post could not be updated." }));
+      }
+
+      return serializeStudioPost(updated);
+    });
+
+    const result = await Effect.runPromise(Effect.either(Effect.provideService(program, ConvexDatabase, ctx.db)));
+
+    if (Either.isLeft(result)) {
+      const error: PostMutationError = result.left;
+      throw new Error(error.message);
+    }
+
+    return result.right;
+  }
+});
+
+export const deleteById = internalMutation({
+  args: {
+    id: v.id("posts")
+  },
+  handler: async (ctx, args) => {
+    const program = Effect.gen(function* () {
+      const db = yield* ConvexDatabase;
+      const existing = yield* Effect.promise(() => db.get(args.id));
+
+      if (!existing) {
+        return yield* Effect.fail(new PostNotFoundError({ message: "The post could not be found." }));
+      }
+
+      yield* Effect.promise(() => db.delete(args.id));
+
+      return {
+        ok: true,
+        id: args.id
+      };
+    });
+
+    const result = await Effect.runPromise(Effect.either(Effect.provideService(program, ConvexDatabase, ctx.db)));
+
+    if (Either.isLeft(result)) {
+      const error: PostMutationError = result.left;
       throw new Error(error.message);
     }
 

@@ -7,15 +7,14 @@
 - `npm run package:studio:dir` builds unpacked app folders for inspection.
 - The current config uses:
   - macOS target: `dmg`
-  - Windows target: `nsis`
+  - Windows target: `nsis:x64` (also when building on Apple Silicon)
   - output directory: `release/studio`
-- Previous build artifacts already exist locally under `release/studio/`, which confirms packaging was run before.
 
 ## What is still needed
 
 ### 1. Decide the release targets
 
-The current local artifacts are `arm64` only.
+The macOS build defaults to the architecture of the build machine.
 
 Follow this rule:
 

@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
-const { publishStudioBookmark, publishStudioPost, researchBookmark, mirrorThumbnailToPublic } = vi.hoisted(() => ({
+const { publishStudioAiResearch, publishStudioBookmark, publishStudioPost, researchBookmark, mirrorThumbnailToPublic } = vi.hoisted(() => ({
+  publishStudioAiResearch: vi.fn(),
   publishStudioPost: vi.fn(),
   publishStudioBookmark: vi.fn(),
   researchBookmark: vi.fn(),
@@ -8,6 +9,7 @@ const { publishStudioBookmark, publishStudioPost, researchBookmark, mirrorThumbn
 }));
 
 vi.mock("../apps/studio/lib/convex", () => ({
+  publishStudioAiResearch,
   publishStudioBookmark,
   publishStudioPost
 }));
@@ -20,9 +22,10 @@ vi.mock("../apps/studio/lib/thumbnails", () => ({
   mirrorThumbnailToPublic
 }));
 
-import { publishBookmarkLink, publishPostDraft } from "../apps/studio/lib/publish";
+import { publishAiResearchDraft, publishBookmarkLink, publishPostDraft } from "../apps/studio/lib/publish";
 
 beforeEach(() => {
+  publishStudioAiResearch.mockReset();
   publishStudioPost.mockReset();
   publishStudioBookmark.mockReset();
   researchBookmark.mockReset();
@@ -50,6 +53,34 @@ test("publishPostDraft trims input, normalizes body, and publishes", async () =>
 test("publishPostDraft rejects missing title and body", async () => {
   await expect(publishPostDraft({ title: "   ", body: "body" })).rejects.toThrow("Posts need a title.");
   await expect(publishPostDraft({ title: "Title", body: "   " })).rejects.toThrow("Posts need body content.");
+});
+
+test("publishAiResearchDraft normalizes input and validates required fields", async () => {
+  publishStudioAiResearch.mockResolvedValue({ slug: "stack-notes", title: "Stack Notes" });
+
+  await expect(
+    publishAiResearchDraft({
+      title: "  Stack Notes  ",
+      body: "line 1\r\nline 2",
+      model: "  openai/gpt-5.4  ",
+      prompt: "Prompt\r\ntext"
+    })
+  ).resolves.toEqual({
+    ok: true,
+    entry: { slug: "stack-notes", title: "Stack Notes" }
+  });
+
+  expect(publishStudioAiResearch).toHaveBeenCalledWith({
+    title: "Stack Notes",
+    body: "line 1\nline 2",
+    model: "openai/gpt-5.4",
+    prompt: "Prompt\ntext"
+  });
+
+  await expect(publishAiResearchDraft({ title: " ", body: "b", model: "m", prompt: "p" })).rejects.toThrow("AI research needs a title.");
+  await expect(publishAiResearchDraft({ title: "t", body: " ", model: "m", prompt: "p" })).rejects.toThrow("AI research needs body content.");
+  await expect(publishAiResearchDraft({ title: "t", body: "b", model: " ", prompt: "p" })).rejects.toThrow("AI research needs a model.");
+  await expect(publishAiResearchDraft({ title: "t", body: "b", model: "m", prompt: " " })).rejects.toThrow("AI research needs a prompt.");
 });
 
 test("publishBookmarkLink normalizes the URL, publishes metadata, and mirrors thumbnails", async () => {
@@ -105,6 +136,18 @@ test("publishBookmarkLink normalizes the URL, publishes metadata, and mirrors th
       thumbnailStorageId: "storage-id"
     },
     thumbnailCachePath: "/tmp/thumb.png"
+  });
+});
+
+test("manual bookmarks need no OpenCode session or thumbnail", async () => {
+  publishStudioBookmark.mockResolvedValue({ id: "bookmark-1" });
+  await publishBookmarkLink({
+    url: "https://www.example.com", note: "private", manual: { title: " A link ", description: "" }
+  });
+  expect(researchBookmark).not.toHaveBeenCalled();
+  expect(publishStudioBookmark).toHaveBeenCalledWith({
+    url: "https://www.example.com/", note: "private", title: "A link", description: "Saved from example.com.",
+    source: "example.com", thumbnailSourceUrl: ""
   });
 });
 

@@ -3,9 +3,9 @@ import { v } from "convex/values";
 
 import { slugify } from "../packages/shared/src/slug";
 import { normalizeBody } from "../packages/shared/src/text";
-import { internalMutation } from "./_generated/server";
+import { internalMutation, internalQuery } from "./_generated/server";
 import { ConvexDatabase } from "./effects";
-import { serializeAiResearchFull } from "./mappers";
+import { serializeAiResearchFull, serializeStudioAiResearch } from "./mappers";
 
 class AiResearchPublishError extends Data.TaggedError("AiResearchPublishError")<{
   message: string;
@@ -71,6 +71,14 @@ function createUniqueAiResearchSlug(title: string) {
   });
 }
 
+export const listForStudio = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const entries = await ctx.db.query("aiResearch").withIndex("by_publishedAt").order("desc").collect();
+    return entries.map(serializeStudioAiResearch);
+  }
+});
+
 export const publish = internalMutation({
   args: {
     title: v.string(),
@@ -103,6 +111,90 @@ export const publish = internalMutation({
       }
 
       return serializeAiResearchFull(created);
+    });
+
+    const result = await Effect.runPromise(Effect.either(Effect.provideService(program, ConvexDatabase, ctx.db)));
+
+    if (Either.isLeft(result)) {
+      throw new Error(result.left.message);
+    }
+
+    return result.right;
+  }
+});
+
+export const updateById = internalMutation({
+  args: {
+    id: v.id("aiResearch"),
+    title: v.string(),
+    body: v.string(),
+    model: v.string(),
+    prompt: v.string(),
+    publishedAt: v.number()
+  },
+  handler: async (ctx, args) => {
+    const program = Effect.gen(function* () {
+      const input = yield* validatePublishArgs(args);
+
+      if (!Number.isFinite(args.publishedAt)) {
+        return yield* Effect.fail(new AiResearchPublishError({ message: "AI research needs a valid publish date." }));
+      }
+
+      const db = yield* ConvexDatabase;
+      const existing = yield* Effect.promise(() => db.get(args.id));
+
+      if (!existing) {
+        return yield* Effect.fail(new AiResearchPublishError({ message: "The AI research entry could not be found." }));
+      }
+
+      yield* Effect.promise(() =>
+        db.patch(args.id, {
+          title: input.title,
+          body: input.body,
+          model: input.model,
+          prompt: input.prompt,
+          publishedAt: args.publishedAt
+        })
+      );
+
+      const updated = yield* Effect.promise(() => db.get(args.id));
+
+      if (!updated) {
+        return yield* Effect.fail(new AiResearchPublishError({ message: "The AI research entry could not be updated." }));
+      }
+
+      return serializeStudioAiResearch(updated);
+    });
+
+    const result = await Effect.runPromise(Effect.either(Effect.provideService(program, ConvexDatabase, ctx.db)));
+
+    if (Either.isLeft(result)) {
+      throw new Error(result.left.message);
+    }
+
+    return result.right;
+  }
+});
+
+export const deleteById = internalMutation({
+  args: {
+    id: v.id("aiResearch")
+  },
+  handler: async (ctx, args) => {
+    const program = Effect.gen(function* () {
+      const db = yield* ConvexDatabase;
+      const existing = yield* Effect.promise(() => db.get(args.id));
+
+      if (!existing) {
+        return yield* Effect.fail(new AiResearchPublishError({ message: "The AI research entry could not be found." }));
+      }
+
+      yield* Effect.promise(() => db.delete(args.id));
+
+      return {
+        ok: true,
+        id: args.id
+      };
     });
 
     const result = await Effect.runPromise(Effect.either(Effect.provideService(program, ConvexDatabase, ctx.db)));

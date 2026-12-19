@@ -1,23 +1,14 @@
-import { Bold, Italic, Heading1, Heading2, Link, Image, Code } from "lucide-react";
 import { Button } from "@studio/components/ui/button";
+import { actions } from "./formatting";
 
 interface ToolbarProps {
   onInsert: (before: string, after?: string) => void;
+  disabled: boolean;
 }
 
-const actions = [
-  { icon: Bold, before: "**", after: "**", label: "Bold" },
-  { icon: Italic, before: "_", after: "_", label: "Italic" },
-  { icon: Heading1, before: "# ", after: "", label: "H1" },
-  { icon: Heading2, before: "## ", after: "", label: "H2" },
-  { icon: Link, before: "[", after: "](url)", label: "Link" },
-  { icon: Image, before: "![alt](", after: ")", label: "Image" },
-  { icon: Code, before: "`", after: "`", label: "Code" },
-] as const;
-
-export function Toolbar({ onInsert }: ToolbarProps) {
+export function Toolbar({ onInsert, disabled }: ToolbarProps) {
   return (
-    <div className="flex gap-0.5 rounded-lg border border-border bg-muted/40 p-1">
+    <div className="flex flex-wrap gap-0.5">
       {actions.map((action) => {
         const Icon = action.icon;
         return (
@@ -27,8 +18,10 @@ export function Toolbar({ onInsert }: ToolbarProps) {
             variant="ghost"
             size="icon"
             className="h-7 w-7"
+            disabled={disabled}
             onClick={() => onInsert(action.before, action.after)}
             aria-label={action.label}
+            title={action.key ? `${action.label} (⌘ / Ctrl + ${action.key.toUpperCase()})` : action.label}
           >
             <Icon className="h-3.5 w-3.5" />
           </Button>

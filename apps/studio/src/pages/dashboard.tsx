@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { ArrowUpRight, NotebookPen, BookmarkPlus, RefreshCw } from "lucide-react";
+import { ArrowUpRight, NotebookPen, BookmarkPlus, Brain, RefreshCw } from "lucide-react";
 import { Button } from "@studio/components/ui/button";
 import { HealthStrip } from "@studio/components/dashboard/health-strip";
 import { RecentPosts } from "@studio/components/dashboard/recent-posts";
@@ -64,6 +64,10 @@ export function DashboardPage() {
         <Button variant="outline" onClick={() => setLocation("/bookmarks")} className="gap-2">
           <BookmarkPlus className="h-4 w-4" />
           New Bookmark
+        </Button>
+        <Button variant="outline" onClick={() => setLocation("/research")} className="gap-2">
+          <Brain className="h-4 w-4" />
+          AI Research
         </Button>
       </div>
     </div>

@@ -11,6 +11,7 @@ export const overview = internalQuery({
     return {
       postCount: (await ctx.db.query("posts").collect()).length,
       bookmarkCount: (await ctx.db.query("bookmarks").collect()).length,
+      aiResearchCount: (await ctx.db.query("aiResearch").collect()).length,
       latestPosts: posts.map(serializePostOverview),
       latestBookmarks: await Promise.all(
         bookmarks.map((bookmark) => serializePublicBookmark(bookmark, (storageId) => ctx.storage.getUrl(storageId)))

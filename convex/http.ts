@@ -2,9 +2,11 @@ import { httpRouter } from "convex/server";
 import type {
   AiResearchPublishPayload,
   PostPublishPayload,
+  StudioAiResearchUpdatePayload,
   StudioBookmarkPublishRequest,
   StudioBookmarkUpdatePayload,
-  StudioErrorResponse
+  StudioErrorResponse,
+  StudioPostUpdatePayload
 } from "../packages/shared/src/types";
 import type { Id } from "./_generated/dataModel";
 
@@ -61,11 +63,15 @@ function readRequiredStringField(body: Record<string, unknown>, field: string, c
   return value;
 }
 
-function readRequiredNumberField(body: Record<string, unknown>, field: string, context: string) {
+function readRequiredTimestamp(body: Record<string, unknown>, field: string, context: string) {
   const value = body[field];
 
   if (typeof value !== "number") {
     throw new Error(`${context} must include a number ${field}.`);
+  }
+
+  if (!Number.isFinite(new Date(value).getTime())) {
+    throw new Error(`${context} must include a valid timestamp for ${field}.`);
   }
 
   return value;
@@ -198,6 +204,22 @@ async function parsePostPublishRequest(request: Request): Promise<PostPublishPay
   };
 }
 
+async function parsePostUpdateRequest(request: Request): Promise<Omit<StudioPostUpdatePayload, "id"> & { id: Id<"posts"> }> {
+  requireStudioRequestAuth(request);
+  const body = await parseStudioJsonBody(request);
+
+  if (!isRecord(body)) {
+    throw new Error("Studio post update body must be a JSON object.");
+  }
+
+  return {
+    id: readRequiredStringField(body, "id", "Studio post update") as Id<"posts">,
+    title: readRequiredStringField(body, "title", "Studio post update"),
+    body: readRequiredStringField(body, "body", "Studio post update"),
+    publishedAt: readRequiredTimestamp(body, "publishedAt", "Studio post update")
+  };
+}
+
 async function parseAiResearchPublishRequest(request: Request): Promise<AiResearchPublishPayload> {
   requireStudioRequestAuth(request);
   const body = await parseStudioJsonBody(request);
@@ -211,6 +233,42 @@ async function parseAiResearchPublishRequest(request: Request): Promise<AiResear
     body: readRequiredStringField(body, "body", "Studio AI research publish"),
     model: readRequiredStringField(body, "model", "Studio AI research publish"),
     prompt: readRequiredStringField(body, "prompt", "Studio AI research publish")
+  };
+}
+
+async function parseAiResearchUpdateRequest(
+  request: Request
+): Promise<Omit<StudioAiResearchUpdatePayload, "id"> & { id: Id<"aiResearch"> }> {
+  requireStudioRequestAuth(request);
+  const body = await parseStudioJsonBody(request);
+
+  if (!isRecord(body)) {
+    throw new Error("Studio AI research update body must be a JSON object.");
+  }
+
+  return {
+    id: readRequiredStringField(body, "id", "Studio AI research update") as Id<"aiResearch">,
+    title: readRequiredStringField(body, "title", "Studio AI research update"),
+    body: readRequiredStringField(body, "body", "Studio AI research update"),
+    model: readRequiredStringField(body, "model", "Studio AI research update"),
+    prompt: readRequiredStringField(body, "prompt", "Studio AI research update"),
+    publishedAt: readRequiredTimestamp(body, "publishedAt", "Studio AI research update")
+  };
+}
+
+async function parseDeleteRequest<TTable extends "posts" | "bookmarks" | "aiResearch">(
+  request: Request,
+  context: string
+): Promise<{ id: Id<TTable> }> {
+  requireStudioRequestAuth(request);
+  const body = await parseStudioJsonBody(request);
+
+  if (!isRecord(body)) {
+    throw new Error(`${context} body must be a JSON object.`);
+  }
+
+  return {
+    id: readRequiredStringField(body, "id", context) as Id<TTable>
   };
 }
 
@@ -247,7 +305,7 @@ async function parseBookmarkUpdateRequest(request: Request): Promise<StudioBookm
     description: readRequiredStringField(body, "description", "Studio bookmark update"),
     source: readRequiredStringField(body, "source", "Studio bookmark update"),
     note: readRequiredStringField(body, "note", "Studio bookmark update"),
-    addedAt: readRequiredNumberField(body, "addedAt", "Studio bookmark update"),
+    addedAt: readRequiredTimestamp(body, "addedAt", "Studio bookmark update"),
     thumbnailSourceUrl: readRequiredStringField(body, "thumbnailSourceUrl", "Studio bookmark update")
   };
 }
@@ -295,6 +353,19 @@ http.route({
 });
 
 http.route({
+  path: "/studio/posts/list",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      requireStudioRequestAuth(request);
+      return json(await ctx.runQuery(internal.posts.listForStudio, {}));
+    } catch (error) {
+      return errorResponse(error, "Studio post list failed.");
+    }
+  })
+});
+
+http.route({
   path: "/studio/posts",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
@@ -309,6 +380,54 @@ http.route({
       );
     } catch (error) {
       return errorResponse(error, "Studio post publish failed.");
+    }
+  })
+});
+
+http.route({
+  path: "/studio/posts/update",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      const body = await parsePostUpdateRequest(request);
+
+      return json(
+        await ctx.runMutation(internal.posts.updateById, {
+          id: body.id,
+          title: body.title,
+          body: body.body,
+          publishedAt: body.publishedAt
+        })
+      );
+    } catch (error) {
+      return errorResponse(error, "Studio post update failed.");
+    }
+  })
+});
+
+http.route({
+  path: "/studio/posts/delete",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      const body = await parseDeleteRequest<"posts">(request, "Studio post delete");
+
+      return json(await ctx.runMutation(internal.posts.deleteById, { id: body.id }));
+    } catch (error) {
+      return errorResponse(error, "Studio post delete failed.");
+    }
+  })
+});
+
+http.route({
+  path: "/studio/ai-research/list",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      requireStudioRequestAuth(request);
+      return json(await ctx.runQuery(internal.aiResearch.listForStudio, {}));
+    } catch (error) {
+      return errorResponse(error, "Studio AI research list failed.");
     }
   })
 });
@@ -330,6 +449,43 @@ http.route({
       );
     } catch (error) {
       return errorResponse(error, "Studio AI research publish failed.");
+    }
+  })
+});
+
+http.route({
+  path: "/studio/ai-research/update",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      const body = await parseAiResearchUpdateRequest(request);
+
+      return json(
+        await ctx.runMutation(internal.aiResearch.updateById, {
+          id: body.id,
+          title: body.title,
+          body: body.body,
+          model: body.model,
+          prompt: body.prompt,
+          publishedAt: body.publishedAt
+        })
+      );
+    } catch (error) {
+      return errorResponse(error, "Studio AI research update failed.");
+    }
+  })
+});
+
+http.route({
+  path: "/studio/ai-research/delete",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      const body = await parseDeleteRequest<"aiResearch">(request, "Studio AI research delete");
+
+      return json(await ctx.runMutation(internal.aiResearch.deleteById, { id: body.id }));
+    } catch (error) {
+      return errorResponse(error, "Studio AI research delete failed.");
     }
   })
 });
@@ -391,6 +547,20 @@ http.route({
       );
     } catch (error) {
       return errorResponse(error, "Studio bookmark update failed.");
+    }
+  })
+});
+
+http.route({
+  path: "/studio/bookmarks/delete",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    try {
+      const body = await parseDeleteRequest<"bookmarks">(request, "Studio bookmark delete");
+
+      return json(await ctx.runMutation(internal.bookmarkInternals.deleteById, { id: body.id }));
+    } catch (error) {
+      return errorResponse(error, "Studio bookmark delete failed.");
     }
   })
 });

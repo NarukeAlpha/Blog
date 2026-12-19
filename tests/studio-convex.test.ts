@@ -55,11 +55,13 @@ test("studio Convex helpers reuse the client and query public counts", async () 
 
   client.query
     .mockResolvedValueOnce([{ slug: "latest-post" }])
-    .mockResolvedValueOnce([{ url: "https://example.com/bookmark" }, { url: "https://example.com/another" }]);
+    .mockResolvedValueOnce([{ url: "https://example.com/bookmark" }, { url: "https://example.com/another" }])
+    .mockResolvedValueOnce([{ slug: "research-1" }]);
 
   await expect(convex.getPublicSiteCounts()).resolves.toEqual({
     postCount: 1,
-    bookmarkCount: 2
+    bookmarkCount: 2,
+    aiResearchCount: 1
   });
 
   expect(firstClient).toBe(secondClient);
@@ -201,4 +203,54 @@ test("studio Convex helpers explain missing Studio HTTP routes on 404", async ()
   await expect(convex.listStudioBookmarks()).rejects.toThrow(
     "The selected Convex deployment is missing the latest Studio HTTP routes. Push the Convex functions for this environment with `npx convex dev --once` or `convex deploy`."
   );
+});
+
+test("studio Convex helpers manage posts, AI research, and bookmark deletion", async () => {
+  const post = {
+    id: "post-1",
+    slug: "shipping-notes",
+    title: "Shipping Notes",
+    body: "Body",
+    excerpt: "Body",
+    publishedAt: 123,
+    readingTimeMinutes: 1
+  };
+  const research = {
+    id: "research-1",
+    slug: "local-stack",
+    title: "Local Stack",
+    body: "Findings",
+    model: "openai/gpt-5.4",
+    prompt: "Investigate",
+    excerpt: "Findings",
+    publishedAt: 456,
+    readingTimeMinutes: 1
+  };
+  const fetchMock = vi.fn(async (url: string) => ({
+    ok: true,
+    json: async () => {
+      if (url.endsWith("/studio/posts/list")) return [post];
+      if (url.endsWith("/studio/posts/update")) return post;
+      if (url.endsWith("/studio/posts/delete")) return { ok: true, id: "post-1" };
+      if (url.endsWith("/studio/ai-research/list")) return [research];
+      if (url.endsWith("/studio/ai-research")) return research;
+      if (url.endsWith("/studio/ai-research/update")) return research;
+      if (url.endsWith("/studio/ai-research/delete")) return { ok: true, id: "research-1" };
+      if (url.endsWith("/studio/bookmarks/delete")) return { ok: true, id: "bookmark-1" };
+      return null;
+    }
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+
+  const convex = await import("../apps/studio/lib/convex");
+
+  await expect(convex.listStudioPosts()).resolves.toEqual([post]);
+  await expect(convex.updateStudioPost({ id: "post-1", title: "Shipping Notes", body: "Body", publishedAt: 123 })).resolves.toEqual(post);
+  await expect(convex.deleteStudioPost({ id: "post-1" })).resolves.toEqual({ ok: true, id: "post-1" });
+  const { id: _researchId, ...publishedResearch } = research;
+  await expect(convex.listStudioAiResearch()).resolves.toEqual([research]);
+  await expect(convex.publishStudioAiResearch({ title: "Local Stack", body: "Findings", model: "openai/gpt-5.4", prompt: "Investigate" })).resolves.toEqual(publishedResearch);
+  await expect(convex.updateStudioAiResearch({ id: "research-1", title: "Local Stack", body: "Findings", model: "openai/gpt-5.4", prompt: "Investigate", publishedAt: 456 })).resolves.toEqual(research);
+  await expect(convex.deleteStudioAiResearch({ id: "research-1" })).resolves.toEqual({ ok: true, id: "research-1" });
+  await expect(convex.deleteStudioBookmark({ id: "bookmark-1" })).resolves.toEqual({ ok: true, id: "bookmark-1" });
 });

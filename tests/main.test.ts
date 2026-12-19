@@ -44,6 +44,9 @@ vi.mock("electron", () => ({
 }));
 
 vi.mock("../apps/studio/lib/convex", () => ({
+  deleteStudioAiResearch: vi.fn(async () => ({ ok: true, id: "research-1" })),
+  deleteStudioBookmark: vi.fn(async () => ({ ok: true, id: "bookmark-1" })),
+  deleteStudioPost: vi.fn(async () => ({ ok: true, id: "post-1" })),
   getActiveStudioConnection: vi.fn(async () => ({
     environment: "prod",
     convexUrl: "https://demo.convex.cloud",
@@ -51,18 +54,23 @@ vi.mock("../apps/studio/lib/convex", () => ({
     publicSiteUrl: "https://blog.example.com",
     deployKey: "studio-secret"
   })),
-  getPublicSiteCounts: vi.fn(async () => ({ postCount: 1, bookmarkCount: 1 })),
+  getPublicSiteCounts: vi.fn(async () => ({ postCount: 1, bookmarkCount: 1, aiResearchCount: 1 })),
   getSiteOverview: vi.fn(async () => ({
     postCount: 1,
     bookmarkCount: 1,
+    aiResearchCount: 1,
     latestPosts: [],
     latestBookmarks: []
   })),
   hasDeployKey: vi.fn(async () => true),
   isConvexConfigured: vi.fn(async () => true),
   isConvexReachable: vi.fn(async () => true),
+  listStudioAiResearch: vi.fn(async () => []),
   listStudioBookmarks: vi.fn(async () => []),
-  updateStudioBookmark: vi.fn(async () => ({ id: "bookmark-1" }))
+  listStudioPosts: vi.fn(async () => []),
+  updateStudioAiResearch: vi.fn(async () => ({ id: "research-1" })),
+  updateStudioBookmark: vi.fn(async () => ({ id: "bookmark-1" })),
+  updateStudioPost: vi.fn(async () => ({ id: "post-1" }))
 }));
 
 vi.mock("../apps/studio/lib/env", () => ({
@@ -85,6 +93,7 @@ vi.mock("../apps/studio/lib/paths", () => ({
 }));
 
 vi.mock("../apps/studio/lib/publish", () => ({
+  publishAiResearchDraft: vi.fn(async () => ({ ok: true })),
   publishBookmarkLink: vi.fn(async () => ({ ok: true })),
   publishPostDraft: vi.fn(async () => ({ ok: true }))
 }));
@@ -175,10 +184,18 @@ test("electron main registers IPC handlers and guards external windows", async (
     "studio:get-bootstrap",
     "studio:get-status",
     "studio:save-settings",
+    "studio:list-posts",
     "studio:publish-post",
+    "studio:update-post",
+    "studio:delete-post",
+    "studio:list-ai-research",
+    "studio:publish-ai-research",
+    "studio:update-ai-research",
+    "studio:delete-ai-research",
     "studio:publish-bookmark",
     "studio:list-bookmarks",
     "studio:update-bookmark",
+    "studio:delete-bookmark",
     "studio:open-external",
     "studio:window-visibility"
   ]);
