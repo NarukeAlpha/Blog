@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 84" fill="none" role="img" aria-label="Signer mark">
+<defs><linearGradient id="signerice" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#f4f1ff"/><stop offset=".52" stop-color="#c6b5ff"/><stop offset="1" stop-color="#9975ff"/></linearGradient></defs>
+<g stroke="url(#signerice)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M148 46L123 42L119 34L151 18L103 20L93 12L44 19L37 13Q21 16 7 24H25L31 31L40 29L45 34L54 32L58 37L66 34L72 39L75 38A13 13 0 0 1 100 42L123 46L123 42" fill="url(#signerice)" fill-opacity=".12"/>
+<path d="M123 51L98 48A13 13 0 0 1 75 44L64 49L58 45L51 48L46 43L40 46L33 42L27 45L17 43Q22 55 36 66L78 64L90 71L119 57Q122 55 123 51Z" fill="url(#signerice)" fill-opacity=".12"/>
+<path d="M100 66L137 73"/>
+<circle cx="87" cy="42" r="7.1" stroke-width="3.1"/>
+<path transform="translate(87 42) scale(0.41)" fill="white" stroke="none" d="M0-13Q1-1 9 0Q1 1 0 13Q-1 1-9 0Q-1-1 0-13Z"/></g></svg>

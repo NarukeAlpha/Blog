@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 84" fill="none" role="img" aria-label="Synchro rings">
+<defs><linearGradient id="synchroLight" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#e4fff9"/><stop offset=".44" stop-color="#87deec"/><stop offset="1" stop-color="#8e99f2"/></linearGradient><radialGradient id="synchroLightStar"><stop stop-color="#dbffea"/><stop offset=".48" stop-color="#95ffc1"/><stop offset="1" stop-color="#55eca0"/></radialGradient></defs>
+<g transform="rotate(-13 80 42)">
+<g stroke="url(#synchroLight)" stroke-width="3.1">
+<ellipse cx="46" cy="42" rx="7.5" ry="18" opacity=".64"/>
+<ellipse cx="69" cy="42" rx="10.5" ry="26" opacity=".84"/>
+<ellipse cx="96" cy="42" rx="13" ry="33"/>
+</g>
+<path d="M8 42L127 40.4L127 43.6Z" fill="#c0ebff"/>
+<path d="M20 51L77 46L68 48Z M28 34L75 36L68 37Z" fill="#96d8ff" opacity=".65"/>
+<g fill="#99ffc1">
+<path d="M27 34Q28 41 34 42Q28 43 27 50Q26 43 20 42Q26 41 27 34Z M54 32Q55 41 62 42Q55 43 54 52Q53 43 46 42Q53 41 54 32Z M84 30Q85 41 94 42Q85 43 84 54Q83 43 74 42Q83 41 84 30Z"/>
+</g></g>
+<g transform="translate(128 31) rotate(-13) scale(.9)">
+<path d="M-16 -16Q0 -4 16 -16Q4 0 16 16Q0 4 -16 16Q-4 0 -16 -16Z" fill="#52dfa0"/>
+<path d="M0 -27Q2 -2 27 0Q2 2 0 27Q-2 2 -27 0Q-2 -2 0 -27Z" fill="url(#synchroLightStar)"/>
+</g>
+</svg>

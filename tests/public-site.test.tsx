@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { PostRecord, PublicBookmarkRecord } from "../packages/shared/src/types";
+import type { PostRecord } from "../packages/shared/src/types";
 import { beforeEach, expect, test, vi } from "vitest";
 
-const { api, useQuery } = vi.hoisted(() => ({
+const { api, useQuery, useProjects } = vi.hoisted(() => ({
   api: {
     public: {
       listPosts: Symbol("listPosts"),
@@ -11,7 +11,8 @@ const { api, useQuery } = vi.hoisted(() => ({
       getAiResearchBySlug: Symbol("getAiResearchBySlug")
     }
   },
-  useQuery: vi.fn()
+  useQuery: vi.fn(),
+  useProjects: vi.fn()
 }));
 
 vi.mock("@convex/_generated/api", () => ({
@@ -21,6 +22,8 @@ vi.mock("@convex/_generated/api", () => ({
 vi.mock("convex/react", () => ({
   useQuery
 }));
+
+vi.mock("../apps/site/src/components/use-projects", () => ({ useProjects }));
 
 import { PublicSite } from "../apps/site/src/components/public-site";
 
@@ -43,72 +46,43 @@ const posts: PostRecord[] = [
   }
 ];
 
-const bookmarks: PublicBookmarkRecord[] = [
-  {
-    url: "https://example.com/article",
-    title: "Design Systems Article",
-    description: "A practical article on design systems.",
-    source: "Example",
-    thumbnailUrl: "https://example.com/thumb.png",
-    addedAt: Date.UTC(2026, 0, 6)
-  },
-  {
-    url: "https://example.com/note",
-    title: "Bookmark Without Thumb",
-    description: "No image needed here.",
-    source: "Example Notes",
-    thumbnailUrl: "",
-    addedAt: Date.UTC(2026, 0, 4)
-  }
-];
+const project = {
+  name: "Example",
+  url: "https://github.com/NarukeAlpha/Example",
+  commits: 7,
+  lastCommit: new Date(Date.now() - 2 * 86400000).toISOString(),
+  status: "Active"
+};
 
-function createBookmark(index: number): PublicBookmarkRecord {
-  return {
-    url: `https://example.com/bookmark-${index}`,
-    title: `Bookmark ${index}`,
-    description: `Bookmark description ${index}`,
-    source: `Source ${index}`,
-    thumbnailUrl: index % 2 === 0 ? `https://example.com/thumb-${index}.png` : "",
-    addedAt: Date.UTC(2026, 0, 20 - index)
-  };
-}
-
-function mockQueries(nextPosts: PostRecord[] = posts, nextBookmarks: PublicBookmarkRecord[] = bookmarks) {
-  useQuery.mockImplementation((query) => {
-    if (query === api.public.listPosts) {
-      return nextPosts;
+function mockQueries(nextPosts: PostRecord[] = posts) {
+  useQuery.mockImplementation((query, args) => {
+    if (query === api.public.listPosts) return nextPosts;
+    if (query === api.public.listAiResearch) return nextPosts;
+    if (query === api.public.getAiResearchBySlug && args !== "skip") {
+      return { ...nextPosts.find((post) => post.slug === args.slug), prompt: "Research prompt" };
     }
-
-    if (query === api.public.listAiResearch) {
-      return [];
-    }
-
-    if (query === api.public.listBookmarks) {
-      return nextBookmarks;
-    }
-
-    if (query === api.public.getAiResearchBySlug) {
-      return undefined;
-    }
-
     return undefined;
   });
 }
 
 beforeEach(() => {
   useQuery.mockReset();
+  useProjects.mockReset().mockReturnValue([project]);
   window.history.replaceState(null, "", "/");
 });
 
-test("public site falls back to empty states when no content exists", async () => {
-  mockQueries([], []);
+test("public site falls back to empty states when no content exists", () => {
+  mockQueries([]);
+  useProjects.mockReturnValue([]);
 
   render(<PublicSite />);
 
   expect(screen.getByText(/No posts yet/i)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /reading list/i }));
-  expect(screen.getByText(/No bookmarks yet/i)).toBeInTheDocument();
-  await waitFor(() => expect(window.location.hash).toBe("#bookmarks"));
+  fireEvent.click(screen.getByRole("button", { name: /unfiltered thoughts/i }));
+  expect(screen.getByText(/No thoughts yet/i)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /projects/i }));
+  expect(screen.getByText("No public projects yet.")).toBeInTheDocument();
+  expect(window.location.hash).toBe("#projects");
 });
 
 test("public site selects the first post and keeps the hash in sync", async () => {
@@ -122,7 +96,7 @@ test("public site selects the first post and keeps the hash in sync", async () =
     screen.getByText((_, element) => element?.textContent === "This is the latest post body.")
   ).toBeInTheDocument();
   expect(screen.getByText((_, element) => element?.textContent === "2 posts")).toBeInTheDocument();
-  expect(screen.getByText((_, element) => element?.textContent === "2 bookmarks")).toBeInTheDocument();
+  expect(screen.getByText((_, element) => element?.textContent === "1 project")).toBeInTheDocument();
   expect(screen.getByText(/4 min read/i)).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: /Older Post/i }));
@@ -150,52 +124,52 @@ test("public site replaces invalid hashes with the latest valid post", async () 
   expect(screen.getByRole("heading", { name: "Latest Post" })).toBeInTheDocument();
 });
 
-test("public site renders bookmark cards and optional thumbnails", () => {
+test.each(["#research/older-post", "#thoughts/older-post"])("loads %s without displaying the prompt", (hash) => {
+  window.history.replaceState(null, "", hash);
   mockQueries();
-
   render(<PublicSite />);
 
-  fireEvent.click(screen.getByRole("button", { name: /reading list/i }));
-
-  const bookmarkLink = screen.getByRole("link", { name: /Design Systems Article/i });
-  expect(bookmarkLink).toHaveAttribute("href", "https://example.com/article");
-  expect(screen.getByAltText("Design Systems Article")).toHaveAttribute("src", "https://example.com/thumb.png");
-  expect(screen.queryByAltText("Bookmark Without Thumb")).not.toBeInTheDocument();
-  expect(screen.getByText("A practical article on design systems.")).toBeInTheDocument();
-  expect(screen.getByText("Example Notes")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Older Post" })).toBeInTheDocument();
+  expect(screen.getByText("Older body copy.")).toBeInTheDocument();
+  expect(screen.queryByText("Research prompt")).not.toBeInTheDocument();
+  expect(window.location.hash).toBe("#thoughts/older-post");
+  fireEvent.click(screen.getByRole("button", { name: /Latest Post/ }));
+  expect(window.location.hash).toBe("#thoughts/latest-post");
 });
 
-test("public site expands bookmarks on first open and loads more on scroll", async () => {
-  mockQueries(posts, Array.from({ length: 13 }, (_, index) => createBookmark(index + 1)));
-
+test.each(["#bookmarks", "#projects"])("shows project activity at %s without loading bookmarks", (hash) => {
+  window.history.replaceState(null, "", hash);
+  mockQueries();
   render(<PublicSite />);
 
-  fireEvent.click(screen.getByRole("button", { name: /reading list/i }));
+  expect(screen.getByRole("link", { name: project.name })).toHaveAttribute("href", project.url);
+  expect(screen.getByText("Active")).toBeInTheDocument();
+  expect(screen.getByText(/7 commits/)).toBeInTheDocument();
+  expect(screen.getByText("2 days ago")).toHaveAttribute("datetime", project.lastCommit);
+  expect(screen.queryByText(/reading list/i)).not.toBeInTheDocument();
+  expect(useQuery).not.toHaveBeenCalledWith(api.public.listBookmarks, expect.anything());
+  expect(window.location.hash).toBe("#projects");
+});
 
-  await waitFor(() => expect(screen.getByText("Bookmark 8")).toBeInTheDocument());
-  expect(screen.queryByText("Bookmark 9")).not.toBeInTheDocument();
+test("distinguishes loading from unavailable projects", () => {
+  window.history.replaceState(null, "", "#projects");
+  useProjects.mockReturnValue(undefined);
+  const view = render(<PublicSite />);
+  expect(screen.getByRole("status")).toHaveTextContent("Loading projects");
+  useProjects.mockReturnValue(null);
+  view.rerender(<PublicSite />);
+  expect(screen.getByRole("link", { name: "View projects on GitHub" })).toHaveAttribute("href", "https://github.com/NarukeAlpha");
+});
 
-  const contentSection = document.querySelector(".pub-content-section") as HTMLDivElement | null;
-
-  expect(contentSection).not.toBeNull();
-
-  Object.defineProperties(contentSection as HTMLDivElement, {
-    scrollHeight: {
-      configurable: true,
-      value: 1600
-    },
-    clientHeight: {
-      configurable: true,
-      value: 800
-    },
-    scrollTop: {
-      configurable: true,
-      writable: true,
-      value: 740
-    }
-  });
-
-  fireEvent.scroll(contentSection as HTMLDivElement);
-
-  await waitFor(() => expect(screen.getByText("Bookmark 13")).toBeInTheDocument());
+test("keeps navigation text-only, including after opening the mobile drawer from a collapsed sidebar", () => {
+  mockQueries();
+  render(<PublicSite />);
+  expect(screen.getByRole("link", { name: "Naruke Alpha" })).toHaveAttribute("href", "https://alphadevahjin.com/");
+  expect(screen.getByRole("complementary").querySelector("svg, img")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+  expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("Open menu"));
+  fireEvent.click(screen.getByRole("button", { name: "projects" }));
+  expect(screen.getByLabelText("Open menu")).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("heading", { name: "Projects" })).toBeInTheDocument();
 });

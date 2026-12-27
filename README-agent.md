@@ -53,9 +53,15 @@ The public blog, home page, and Electron writing studio live in separate app dir
 
 1. Create, edit, or delete AI research markdown files in the Electron studio (`AI Research` / `⌘4`).
 2. Changes hit `/studio/ai-research`, `/studio/ai-research/list`, `/studio/ai-research/update`, and `/studio/ai-research/delete` with `x-studio-write-key`.
-3. The blog website renders them under the AI Research tab (`#research/<slug>`).
+3. The public website renders the article body under Unfiltered Thoughts (`#thoughts/<slug>`). Old `#research/<slug>` links still work. The public Convex query still returns the prompt, so do not store sensitive content in it.
+
+### Projects
+
+The Cloudflare Worker serves `/api/projects` from the public GitHub repositories selected in `apps/site/projects.ts`. It caches successful results for six hours. Activity counts default-branch commits in the last 30 days. Repositories with recent commits show as Active, older ones as Quiet, empty ones as New, and archived ones as Archived. Local Vite proxies this read-only endpoint to the public site.
 
 ### Bookmarks & X Sync
+
+The public site no longer displays the reading list. Its old `#bookmarks` link opens Projects. Studio and Convex still retain the bookmarks.
 
 1. Submit a URL in the Electron studio (`Bookmarks` / `⌘3`).
 2. Choose manual entry to save a title and description without OpenCode, or let OpenCode extract metadata from the link.

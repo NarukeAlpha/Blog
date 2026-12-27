@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 84" role="img" aria-label="Starlight Road">
+<defs>
+<linearGradient id="starlight-spectrum">
+<stop stop-color="#5185ff" stop-opacity="0"/><stop offset=".17" stop-color="#5686ff" stop-opacity=".22"/><stop offset=".25" stop-color="#60fdff" stop-opacity=".63"/><stop offset=".29" stop-color="#69f6ff" stop-opacity=".15"/><stop offset=".36" stop-color="#b8ffe2" stop-opacity=".69"/><stop offset=".425" stop-color="#f2f9e7" stop-opacity=".20"/><stop offset=".50" stop-color="#fff" stop-opacity=".21"/><stop offset=".565" stop-color="#fff" stop-opacity=".22"/><stop offset=".635" stop-color="#e1fbd6" stop-opacity=".65"/><stop offset=".682" stop-color="#8affe6" stop-opacity=".14"/><stop offset=".74" stop-color="#70ffed" stop-opacity=".58"/><stop offset=".85" stop-color="#4bb5ff" stop-opacity=".24"/><stop offset="1" stop-color="#675fff" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="starlight-spectrumRays"><stop stop-color="#8fc5ff"/><stop offset=".22" stop-color="#8df7ff"/><stop offset=".36" stop-color="#d8ffe8"/><stop offset=".51" stop-color="white"/><stop offset=".66" stop-color="#e0ffef"/><stop offset=".79" stop-color="#83ffee"/><stop offset="1" stop-color="#88c7ff"/></linearGradient>
+<radialGradient id="starlight-fall" r="51%"><stop stop-color="white"/><stop offset=".46" stop-color="white"/><stop offset=".73" stop-color="white" stop-opacity=".58"/><stop offset=".91" stop-color="white" stop-opacity=".17"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient><linearGradient id="starlight-beam" x2="0" y2="1"><stop stop-color="white" stop-opacity="0"/><stop offset=".38" stop-color="white"/><stop offset=".62" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+<mask id="starlight-bands"><rect width="160" height="84" fill="url(#starlight-beam)"/></mask><mask id="starlight-veil"><rect width="160" height="84" fill="url(#starlight-fall)"/></mask>
+<linearGradient id="starlight-dragon" x2="0" y2="1"><stop stop-color="#13263f"/><stop offset=".65" stop-color="#102240"/><stop offset="1" stop-color="#1d6784" stop-opacity=".1"/></linearGradient>
+</defs>
+<g opacity=".64">
+<g mask="url(#starlight-veil)">
+<rect width="160" height="84" fill="url(#starlight-spectrum)" opacity=".88"/></g><g mask="url(#starlight-bands)">
+<path d="M21 0L23 70L24 0M30 84L31 9L35 84M40 0L43 69L44 0M57 0L60 76L63 0M91 84L92 0L95 84M102 0L105 67L106 0M129 0L131 72L132 0M140 84L141 19L142 84" fill="url(#starlight-spectrumRays)" opacity=".86"/>
+<path d="M27 84L28 0L30 84M36 0L39 70L41 0M45 84L46 0L47 84M53 0L54 71L56 0M109 84L111 0L113 84M123 0L125 76L127 0M135 84L137 0L138 84" fill="#2674cc" opacity=".39"/>
+</g>
+<path fill="#d2fffd" opacity=".54" d="M68 37L69 1L70 31ZM87 77L86 44L88 57ZM49 76L50 39L51 67ZM113 0L115 36L114 49ZM38 18L39 1L41 26L39 69ZM120 16L122 60L121 84L119 45ZM25 67L27 45L26 18ZM134 34L135 10L136 59Z"/>
+<path fill="#f6ffff" opacity=".68" d="M32 3L33 50L34 15L33 12ZM60 0L61 33L63 23ZM102 36L102 81L104 54ZM127 34L129 79L130 41Z"/>
+</g>
+<g fill="url(#starlight-dragon)" stroke="#defaff" stroke-width=".65" stroke-linejoin="round"><path d="M81 32L88 34L98 28L104 22L107 24L109 19L111 25L129 34L134 32L134 37L139 39L145 57L137 49L137 55L132 51L127 56L124 44L114 39L110 35L102 39L96 39L92 44L92 39L84 39Z"/>
+<path d="M92 36L107 26L102 33Z M111 27L129 36L125 41Z M132 37L136 42L136 49Z" fill="#c7f7ff"/><g transform="translate(160 0) scale(-1 1)"><path d="M81 32L88 34L98 28L104 22L107 24L109 19L111 25L129 34L134 32L134 37L139 39L145 57L137 49L137 55L132 51L127 56L124 44L114 39L110 35L102 39L96 39L92 44L92 39L84 39Z"/>
+<path d="M92 36L107 26L102 33Z M111 27L129 36L125 41Z M132 37L136 42L136 49Z" fill="#c7f7ff"/></g>
+<path d="M80 6L82 15L87 21L86 28L84 20L82 19L82 29L88 35L84 40L82 42L87 47L84 55L81 57Q77 64 81 79Q73 66 77 56L73 47L78 42L76 40L72 35L78 29L78 19L76 20L74 28L73 21L78 15Z"/></g>
+<path transform="translate(80 35) scale(0.62)" d="M0 -13C1 -2 2 -1 10 0C2 1 1 2 0 13C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -13Z" fill="#e6f4ff"/><path transform="translate(29 18) scale(0.88)" d="M0 -13C1 -2 2 -1 10 0C2 1 1 2 0 13C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -13Z" fill="#e6f4ff"/><path transform="translate(130 61) scale(0.86)" d="M0 -13C1 -2 2 -1 10 0C2 1 1 2 0 13C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -13Z" fill="#e6f4ff"/><path transform="translate(115 13) scale(0.64)" d="M0 -13C1 -2 2 -1 10 0C2 1 1 2 0 13C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -13Z" fill="#e6f4ff"/><path transform="translate(39 62) scale(0.63)" d="M0 -13C1 -2 2 -1 10 0C2 1 1 2 0 13C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -13Z" fill="#e6f4ff"/><path transform="translate(15 46) scale(0.5)" d="M0 -13C1 -2 2 -1 10 0C2 1 1 2 0 13C-1 2 -2 1 -10 0C-2 -1 -1 -2 0 -13Z" fill="#e6f4ff"/>
+</svg>
