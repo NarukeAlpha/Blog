@@ -1,0 +1,28 @@
+/* Both public pages use the same viewport coordinates, independent of their content. */
+@media (max-width: 440px) and (orientation: portrait) {
+  html body::after {
+    /* Reserve the homepage intro and navigation, then fit the figure between them. */
+    --intro-end: calc(15rem + 7vw + clamp(0px, 360px - 100vw, 1.5rem));
+    --nav-space: calc(2.5rem + 15vw);
+    --frame: clamp(10rem, 100svh - var(--intro-end) - var(--nav-space), 132vw);
+
+    inset: calc(var(--intro-end) - 0.18 * var(--frame)) auto auto 50%;
+    height: calc(1.27 * var(--frame));
+    aspect-ratio: 16 / 9;
+    background-attachment: scroll;
+    background-size: 100% 100%;
+    transform: translateX(-70%);
+    animation: none;
+    mask-image:
+      linear-gradient(transparent, #0001 10%, black 26%, black 77%, #0009 89%, transparent 94%),
+      linear-gradient(to right, transparent 40%, black 50%, black 92%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+/* Leave space for the wrapped Unfiltered Thoughts label on narrow phones. */
+@media (max-width: 340px) and (orientation: portrait) {
+  html body::after {
+    --nav-space: 7rem;
+  }
+}

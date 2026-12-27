@@ -1,3 +1,5 @@
+@import "../../../../packages/shared/src/styles/phone-stardust.css";
+
 /* ═══════════════════════════════════════════════
    Public Site — terminal-inspired cosmic layout
    ═══════════════════════════════════════════════ */
@@ -635,6 +637,14 @@
     .pub-project p,
     .pub-project [data-status] {
         font-size: .68rem;
+    }
+}
+
+@media (max-width: 440px) and (orientation: portrait) {
+    .pub-article {
+        background: rgba(11, 14, 32, 0.7);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
     }
 }
 
