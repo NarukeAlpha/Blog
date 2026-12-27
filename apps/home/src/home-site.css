@@ -24,26 +24,22 @@ main {
   padding: clamp(2rem, 4vw, 4rem) max(6%, (100% - 90rem) / 2) clamp(2rem, 5vw, 5rem);
 }
 
-.art, .art::after {
-  position: absolute;
+body::after, main::before {
+  content: "";
+  position: fixed;
   inset: 0;
   pointer-events: none;
 }
 
-.art {
+/* Match the opening frame of stardust-drift in the blog's base.css. */
+body::after {
+  z-index: -2;
+  background: url("../../../packages/shared/src/assets/stardustbg.png") top right / cover no-repeat fixed;
+  transform: scale(1.05);
+}
+
+main::before {
   z-index: -1;
-}
-
-.art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 66% 50%;
-}
-
-.art::after {
-  content: "";
   background:
     url("./stars.svg") center / 490px,
     linear-gradient(90deg, #070a18ed, #080c1ecc 33%, transparent 61%),
@@ -207,6 +203,12 @@ nav a:is(:hover, :focus-visible) .emblem img {
   filter: drop-shadow(0 0 9px color-mix(in srgb, var(--halo) 45%, transparent)) brightness(1.15);
 }
 
+@media (orientation: portrait), (max-width: 40rem) {
+  main::before {
+    background: linear-gradient(#090c1aeb, #090c1ac9 32%, transparent 57%, #090c1aeb 92%);
+  }
+}
+
 @media (max-width: 40rem) {
   main {
     padding: 1.25rem;
@@ -221,29 +223,7 @@ nav a:is(:hover, :focus-visible) .emblem img {
     font-size: 0.8125rem;
   }
 
-  .intro::before {
-    display: none;
-  }
-
-  .art {
-    position: relative;
-    order: 1;
-    flex: 1 0 clamp(16rem, 74vw, 25rem);
-    margin: -3rem -1.25rem -1rem;
-  }
-
-  .art img {
-    position: absolute;
-    object-position: 74% 40%;
-  }
-
-  .art::after {
-    background: linear-gradient(#090c1a, transparent 32%, transparent 68%, #090c1a);
-  }
-
   nav {
-    order: 2;
-    margin: 0;
     gap: 3px;
     grid-template-columns: 1fr 1.35fr 1fr;
   }
